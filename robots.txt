@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://g00gle-library-store.vercel.app/sitemap.xml
