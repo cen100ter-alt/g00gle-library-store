@@ -1557,6 +1557,7 @@ function initPrintService(){
 
   function onFileChosen(){
     const f = fileInput.files[0];
+if(fileInput.files.length>1) setTimeout(()=>textEl.textContent="✅ "+fileInput.files.length+" ملفات",0);
     if(!f) return;
     const lim = Math.min(CONFIG.printMaxMB || 30, 30);
     if(f.size > lim*1024*1024){ showToast("الملف أكبر من "+lim+"MB — ابعته على واتساب","error"); fileInput.value=""; return; }
@@ -1586,10 +1587,12 @@ function initPrintService(){
     btn.disabled = true; btn.textContent = "⏳ جاري الرفع...";
 
     try{
-      const base64 = await fileToBase64(file);
+      for(const file of [...fileInput.files]){
+if(file.size > 30*1024*1024) throw new Error(file.name+" أكبر من 30MB");
+const base64 = await fileToBase64(file);
       const up = await fetch(CONFIG.googleScriptUrl, {
         method:"POST",
-        body: JSON.stringify({ action:"uploadImage", name:file.name, mime:file.type, data:base64 })
+        body: JSON.stringify({ action:"uploadImage", phone, name:file.name, mime:file.type, data:base64 })
       }).then(r=>r.json());
       if(!up.ok) throw new Error(up.error || "upload_failed");
 
@@ -1606,8 +1609,9 @@ function initPrintService(){
         })
       }).then(r=>r.json());
       if(!printRes.ok) throw new Error(printRes.error || "order_failed");
+}
 
-      const waMsg = `🖨️ *طلب طباعة*\nالاسم: ${name}\nالهاتف: ${phone}\nالملف: ${file.name}\nاللون: ${color==="color"?"ملوّن":"أبيض وأسود"}\nالمقاس: ${size}\nالوش: ${sides==="double"?"وشين":"وش واحد"}\nالنسخ: ${copies}\nملاحظات: ${notes}\nالرابط: ${up.url}`;
+      const waMsg = `🖨️ *طلب طباعة*\nالاسم: ${name}\nالهاتف: ${phone}\nالملفات: ${[...fileInput.files].map(f=>f.name).join("، ")}\nاللون: ${color==="color"?"ملوّن":"أبيض وأسود"}\nالمقاس: ${size}\nالوش: ${sides==="double"?"وشين":"وش واحد"}\nالنسخ: ${copies}\nملاحظات: ${notes}\nالرابط: ${up.url}`;
       window.open(`https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(waMsg)}`, "_blank");
 
       showToast("✅ تم إرسال طلب الطباعة");
@@ -2033,5 +2037,20 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 .cp-sw:hover{transform:translateY(-2px)}.cp-sw.on{border-color:var(--violet);box-shadow:0 0 0 4px rgba(108,43,217,.15)}
 .color-pick.shake{animation:cpShake .4s}@keyframes cpShake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 </style>
+<script>
+(()=>{document.querySelector('#printForm input[type=file]')?.setAttribute('multiple','');
+const base=openProduct;let IMG={};
+fetch(CONFIG.googleScriptUrl,{method:'POST',body:'{"action":"getImages"}'}).then(r=>r.json()).then(r=>IMG=r.images||{}).catch(()=>{});
+openProduct=code=>{base(code);const p=PRODUCTS.find(x=>x.code===code);if(!p)return;
+ const box=document.querySelector('#productModalBody .modal-img'),more=IMG[code]||[];
+ if(more.length){const t=document.createElement('div');t.style.cssText='display:flex;gap:6px;overflow:auto;padding:6px';
+  [p.image,...more].filter(Boolean).forEach(u=>{const i=new Image();i.src=u;i.style.cssText='width:56px;height:56px;object-fit:cover;cursor:pointer';i.onclick=()=>box.querySelector('img').src=u;t.append(i)});box.after(t)}
+ const cl=colorList(p);if(!cl.length)return;
+ const row=document.querySelector('#productModalBody .qty-row'),w=document.createElement('div');
+ document.getElementById('colorBox').style.display=row.style.display='none';
+ w.innerHTML='<b>اكتب الكمية قدام كل لون</b>'+cl.map(c=>`<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><i style="width:20px;height:20px;border-radius:50%;border:1px solid #999;background:${c.h}"></i><span style="flex:1">${escT(c.n)}</span><input type="number" min="0" value="0" inputmode="numeric" style="width:70px;padding:8px"></label>`).join('')+'<button type="button" class="btn btn-primary" style="width:100%">أضف كل الألوان للسلة</button>';
+ row.after(w);w.querySelector('button').onclick=()=>{let n=0;w.querySelectorAll('input').forEach((i,k)=>{const q=parseInt(i.value)||0;if(q>0){addToCart(code,q,cl[k].n);n+=q;i.value=0}});showToast(n?'تمت إضافة '+n+' قطعة':'حدد كمية لون واحد على الأقل',n?undefined:'error')}}
+})();
+</script>
 </body>
 </html>
