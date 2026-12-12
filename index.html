@@ -455,10 +455,10 @@ button,.btn{-webkit-tap-highlight-color:transparent}
 img{max-width:100%}
 </style>
 <style>
-.quick3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:760px;margin:-26px auto 10px;padding:0 14px;position:relative;z-index:3}
+.quick3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:760px;margin:84px auto 10px;padding:0 14px;position:relative;z-index:3}
 .quick3 a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;border-radius:16px;background:var(--paper);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.08);text-decoration:none;color:var(--ink);font-weight:900;font-size:14px;text-align:center}
 .quick3 a span{font-size:26px}.quick3 small{font-weight:600;color:#667;font-size:11px}
-.bnav{display:none}
+.bnav{display:none}@media (max-width:768px){.quick3{margin-top:56px}}
 @media (max-width:768px){
  body{padding-bottom:72px}
  .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0 0;z-index:90;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding-bottom:env(safe-area-inset-bottom,0)}
@@ -2139,6 +2139,20 @@ document.body.append(n);n.querySelector("#bnCart").onclick=()=>document.getEleme
 const links=[...n.querySelectorAll("a")],io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id))}),{rootMargin:"-45% 0px -50% 0px"});
 ["home","shop","printing","contact"].forEach(i=>{const x=document.getElementById(i);x&&io.observe(x)});
 setInterval(()=>{const c=document.getElementById("cartCountPill"),b=document.getElementById("bnCount"),v=c?parseInt(c.textContent)||0:0;b.textContent=v;b.hidden=!v},800)})();
+</script>
+<script>
+(()=>{const apply=()=>{const u=((typeof SETTINGS!=="undefined"&&SETTINGS)||{}).ui;if(!u)return;
+ if(mo)mo.disconnect();
+ const rules=(u.rules||[]).filter(r=>r.from);
+ if(rules.length){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(n.parentNode.nodeName)?2:1});const ns=[];while(w.nextNode())ns.push(w.currentNode);
+  ns.forEach(n=>{let t=n.nodeValue,c=t;rules.forEach(r=>{if(c.includes(r.from))c=c.split(r.from).join(r.to)});if(c!==t)n.nodeValue=c})}
+ (u.hide||[]).forEach(id=>{const e=document.getElementById(id);e&&(e.style.display="none")});
+ const els=(u.order||[]).map(i=>document.getElementById(i)).filter(Boolean);
+ if(els.length>1){const m=document.createComment("");els[0].parentNode.insertBefore(m,els[0]);els.forEach(e=>m.parentNode.insertBefore(e,m));m.remove()}
+ if(mo)mo.observe(document.body,{childList:true,subtree:true,characterData:false})};
+let tm,mo=new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(apply,400)});
+const hook=()=>{const o=window.applySettings;if(typeof o==="function"&&!o._ui){const f=function(st){o(st);setTimeout(apply,50)};f._ui=1;window.applySettings=f}};
+hook();setTimeout(()=>{hook();apply()},1200);setTimeout(apply,3000);mo.observe(document.body,{childList:true,subtree:true})})();
 </script>
 </body>
 </html>
