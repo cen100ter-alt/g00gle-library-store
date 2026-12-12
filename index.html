@@ -467,6 +467,12 @@ img{max-width:100%}
  .bnav i{position:absolute;top:2px;inset-inline-end:22%;background:#e11d48;color:#fff;border-radius:10px;font-style:normal;font-size:10px;padding:1px 5px}
 }
 </style>
+<style>html.glc-boot body{visibility:hidden}
+html.glc-boot::before{content:"";position:fixed;inset:0;--c:linear-gradient(#8883,#8883);background:var(--c) 0 0/100% 64px,var(--c) 50% 90px/92% 190px,var(--c) 6% 305px/42% 170px,var(--c) 94% 305px/42% 170px,var(--c) 6% 495px/42% 170px,var(--c) 94% 495px/42% 170px;background-repeat:no-repeat;animation:glcPulse 1s ease-in-out infinite alternate}
+@keyframes glcPulse{to{opacity:.45}}</style>
+<script>document.documentElement.classList.add("glc-boot");window.glcReveal=()=>document.documentElement.classList.remove("glc-boot");
+try{window.glcFast=!/[?&]glcEdit=1/.test(location.search)&&!!localStorage.getItem("glc_settings")&&!!localStorage.getItem("glc_live_products")}catch(e){}
+setTimeout(glcReveal,window.glcFast?1500:5000);</script>
 </head>
 <body>
 
@@ -1014,7 +1020,7 @@ try{
 }catch(e){}
 
 let SETTINGS = null;
-try{ SETTINGS = JSON.parse(localStorage.getItem("glc_settings")||"null"); if(SETTINGS) delete SETTINGS.ui; }catch(e){}
+try{ SETTINGS = JSON.parse(localStorage.getItem("glc_settings")||"null"); if(SETTINGS && !window.glcFast) delete SETTINGS.ui; }catch(e){}
 
 /* ==================== STATE ==================== */
 const state = {
@@ -1710,6 +1716,7 @@ async function loadCategories(){
       const newMeta = {};
       res.categories.forEach(c => newMeta[c.key] = { label:c.label, emo:c.emoji || "📦" });
       CATEGORY_META = newMeta;
+      try{ localStorage.setItem("glc_cats", JSON.stringify(newMeta)); }catch(e){}
       buildCatStrip();
       buildFilterCats();
       renderShop();
@@ -1723,7 +1730,10 @@ async function loadSettings(){
   try{
     const res = await fetch(CONFIG.googleScriptUrl + "?action=getSettings&t=" + Date.now()).then(r=>r.json());
     if(res.ok && res.settings){
-      try{ localStorage.setItem("glc_settings", JSON.stringify(res.settings)); }catch(e){}
+      const changed = window.glcFast && JSON.stringify((SETTINGS||{}).ui||null) !== JSON.stringify(res.settings.ui||null);
+      let saved = false;
+      try{ localStorage.setItem("glc_settings", JSON.stringify(res.settings)); saved = true; }catch(e){}
+      if(changed && saved && window.scrollY < 50){ location.reload(); return; }
       applySettings(res.settings);
     }
   }catch(e){}
@@ -1857,6 +1867,7 @@ function init(){
   // Apply cached settings immediately (before server fetch)
   if(SETTINGS) applySettings(SETTINGS);
 
+  try{const c=JSON.parse(localStorage.getItem("glc_cats")||"null");if(c)CATEGORY_META=c}catch(e){}
   buildCatStrip();
   buildFilterCats();
   renderFeatured();
@@ -1871,9 +1882,9 @@ function init(){
   bindEvents();
 
   // Load live data from server
-  loadCategories();
-  loadLiveProducts();
-  loadSettings();
+  /* زائر قديم: يشوف آخر نسخة محفوظة فورًا. زائر جديد: هيكل تحميل لحد ما البيانات توصل */
+  if(window.glcFast) setTimeout(glcReveal,50);
+  Promise.all([loadCategories(), loadLiveProducts(), loadSettings()]).finally(()=>setTimeout(glcReveal,700));
 
   $("#year").textContent = new Date().getFullYear();
   if(window.innerWidth <= 640) $("#mobileSearchBtn").style.display = "grid";
@@ -2154,7 +2165,7 @@ setInterval(()=>{const c=document.getElementById("cartCountPill"),b=document.get
  if(mo)mo.observe(document.body,{childList:true,subtree:true,characterData:false})};
 let tm,mo=new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(apply,400)});
 const hook=()=>{const o=window.applySettings;if(typeof o==="function"&&!o._ui){const f=function(st){o(st);setTimeout(apply,50)};f._ui=1;window.applySettings=f}};
-hook();setTimeout(()=>{hook();apply()},1200);setTimeout(apply,3000);mo.observe(document.body,{childList:true,subtree:true})})();
+hook();document.addEventListener("DOMContentLoaded",()=>{hook();apply()});setTimeout(()=>{hook();apply()},1200);setTimeout(apply,3000);mo.observe(document.body,{childList:true,subtree:true})})();
 </script>
 <script id="glc-visual-edit">
 /* التعديل البصري: سحب العناصر وتغيير شكلها + تطبيق التعديلات المحفوظة للزوار */
@@ -2176,12 +2187,17 @@ const merged=()=>{const m={};(U().styles||[]).forEach(s=>{if(s.sel)m[s.sel]=s});
 const applyScoped=()=>(U().rules||[]).filter(r=>r.sel&&r.from).forEach(r=>{let el;try{el=document.querySelector(r.sel)}catch(e){}if(!el)return;
  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);
  ns.forEach(n=>{if(n.nodeValue.includes(r.from)&&!(r.to.includes(r.from)&&n.nodeValue.includes(r.to)))n.nodeValue=n.nodeValue.split(r.from).join(r.to)})});
-const applyVisual=()=>{const u=U();sty.textContent=Object.values(merged()).map(rule).filter(Boolean).join("\n");applyScoped();(u.links||[]).forEach(r=>{try{const e=document.querySelector(r.sel);e&&r.to&&e.getAttribute("href")!==r.to&&e.setAttribute("href",r.to)}catch(x){}});
+const applyVisual=()=>{const u=U();sty.textContent=Object.values(merged()).map(rule).filter(Boolean).join("\n");applyScoped();(u.links||[]).forEach(r=>{try{const e=document.querySelector(r.sel);if(!e||!r.to)return;if(e.tagName==="A"){e.getAttribute("href")!==r.to&&e.setAttribute("href",r.to)}else if(e.dataset.glcLink!==r.to)e.dataset.glcLink=r.to}catch(x){}});
  (u.imgs||[]).forEach(r=>{if(!r.from||!r.to)return;
   document.querySelectorAll("img").forEach(i=>{if(i.getAttribute("src")===r.from){i.setAttribute("src",r.to);i.removeAttribute("srcset")}});
   document.querySelectorAll("[style*='url(']").forEach(e=>{if(e.style.backgroundImage.includes(r.from))e.style.backgroundImage=`url("${r.to}")`})})};
 let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(applyVisual,300)}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener("DOMContentLoaded",applyVisual);
 [600,1500,3200].forEach(ms=>setTimeout(applyVisual,ms));
+if(!EDIT)window.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest("[data-glc-link]");if(!el)return;
+ if(el.id==="waFloat"&&state.cart.length)return; /* لو فيه سلة، الواتس يبعت الطلب زي الأول */
+ const to=el.dataset.glcLink;if(!/^(https?:|tel:|mailto:|#|\/)/i.test(to))return;e.preventDefault();e.stopImmediatePropagation();
+ if(to[0]==="#"){const t=document.getElementById(to.slice(1));t&&t.scrollIntoView({behavior:"smooth"})}else if(/^(tel|mailto):/i.test(to))location.href=to;else window.open(to,"_blank","noopener")},true);
 if(!EDIT)return;
 /* ---------- وضع التعديل ---------- */
 parent.postMessage({glc:"ready"},"*");
@@ -2201,7 +2217,7 @@ const clr=()=>{hov&&hov.classList.remove("glc-h");hov=null};
 const stOf=p=>{const s=merged()[p]||{};const {sel:_,...r}=s;return r};
 const pickMsg=(el,x,y,extra)=>{const p=path(el),cs=getComputedStyle(el),st=stOf(p);
  let section="",a=el;while(a){if(a.id&&SECS.includes(a.id)){section=a.id;break}a=a.parentElement}
- const an=el.closest&&el.closest("a[href]");const base={glc:"pick",href:an?an.getAttribute("href"):undefined,linkPath:an?path(an):"",path:p,section,tag:el.tagName,fixed:cs.position==="fixed",st,
+ const an=el.closest&&el.closest("a[href]");const tg=an||el.closest("button,[role=button]")||el;const base={glc:"pick",href:an?an.getAttribute("href"):((U().links||[]).find(r=>r.sel===path(tg))||{}).to,linkPath:path(tg),path:p,section,tag:el.tagName,fixed:cs.position==="fixed",st,
   cur:{color:hex(cs.color),bg:hex(cs.backgroundColor),r:parseInt(cs.borderTopLeftRadius)||0,fs:parseInt(cs.fontSize)||16,o:Math.round((+cs.opacity||1)*100)},...extra};
  const img=el.tagName==="IMG"?el.getAttribute("src"):bgUrl(el);const tn=textNodeAt(el,x,y);
  if(img&&(el.tagName==="IMG"||!tn))return{...base,img};
