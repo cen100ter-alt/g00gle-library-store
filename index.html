@@ -422,6 +422,10 @@ body.dark .site-footer{background:#0A0918}
 .ph-emo .ico-img{width:1.6em;height:1.6em}.service-icon .ico-img,.fc-icon .ico-img{width:72%;height:72%}
 .footer-social a .ico-img,#footerSocial a .ico-img{width:22px;height:22px}.cat-chip .emo .ico-img{width:22px;height:22px}
 </style>
+<style>
+.cat-chip:has(.ico-img){flex-direction:column;gap:6px;padding:8px 14px;text-align:center}
+.cat-chip .emo .ico-img{width:60px;height:60px;border-radius:14px;object-fit:cover}
+</style>
 </head>
 <body>
 
@@ -610,6 +614,18 @@ body.dark .site-footer{background:#0A0918}
         <div style="margin:12px 0">
           <label style="display:block;font-weight:800;font-size:13px;margin-bottom:6px;color:var(--ink)">عدد الصفحات في الملف</label>
           <input type="number" id="printPages" value="1" min="1" max="5000" style="height:44px;border-radius:11px;border:1px solid var(--line);padding:0 14px;width:100%;background:var(--paper);color:var(--ink)">
+        </div>
+        <div style="margin:12px 0;padding:12px;border:1px dashed var(--line);border-radius:12px">
+          <b style="font-size:13px">🛠️ نوع الخدمة</b>
+          <select id="pxService" style="width:100%;height:44px;margin:8px 0;border-radius:11px;border:1px solid var(--line);padding:0 10px;background:var(--paper);color:var(--ink)">
+            <option value="">طباعة الملف كما هو</option>
+            <option>تنسيق وكتابة Word</option><option>تنسيق وكتابة Excel</option><option>تنسيق وكتابة PowerPoint</option>
+          </select>
+          <b style="font-size:13px">📑 عدد الصفحات/السلايدات في الورقة</b>
+          <select id="pxPer" style="width:100%;height:44px;margin:8px 0;border-radius:11px;border:1px solid var(--line);padding:0 10px;background:var(--paper);color:var(--ink)">
+            <option value="1">1 (عادي)</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option><option value="6">6 في الورقة</option><option value="9">9 في الورقة</option>
+          </select>
+          <label class="opt-chip"><input type="checkbox" id="pxBook"> 📖 بوكلت (طباعة وطي كتيّب)</label>
         </div>
         <div class="print-price">
           <span>السعر التقديري:</span>
@@ -933,7 +949,7 @@ const PRODUCTS_RAW = [
 function fixImg(u){
   u = (u||"").trim();
   const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);
-  return m ? "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w800" : u;
+  return m ? "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w1600" : u.replace(/(googleusercontent\.com\/d\/[\w-]+)=w\d+$/,"$1=w1600");
 }
 
 function mapProduct(p){
@@ -1603,7 +1619,7 @@ const base64 = await fileToBase64(file);
           name, phone,
           fileName: file.name,
           fileUrl: up.url,
-          type: file.type,
+          type: printTypeInfo()||file.type,
           color, copies, size, sides,
           notes
         })
@@ -2051,6 +2067,15 @@ openProduct=code=>{base(code);const p=PRODUCTS.find(x=>x.code===code);if(!p)retu
  w.innerHTML='<b>اكتب الكمية قدام كل لون</b>'+cl.map(c=>`<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><i style="width:20px;height:20px;border-radius:50%;border:1px solid #999;background:${c.h}"></i><span style="flex:1">${escT(c.n)}</span><input type="number" min="0" value="0" inputmode="numeric" style="width:70px;padding:8px"></label>`).join('')+'<button type="button" class="btn btn-primary" style="width:100%">أضف كل الألوان للسلة</button>';
  row.after(w);w.querySelector('button').onclick=()=>{let n=0;w.querySelectorAll('input').forEach((i,k)=>{const q=parseInt(i.value)||0;if(q>0){addToCart(code,q,cl[k].n);n+=q;i.value=0}});showToast(n?'تمت إضافة '+n+' قطعة':'حدد كمية لون واحد على الأقل',n?undefined:'error')}}
 })();
+</script>
+<script>
+function printTypeInfo(){const g=i=>document.getElementById(i),p=[];
+ if(g("pxService").value)p.push(g("pxService").value);if(g("pxPer").value!=="1")p.push(g("pxPer").value+" في الورقة");if(g("pxBook").checked)p.push("بوكلت");return p.join(" | ").slice(0,80)}
+(()=>{const base=renderShop;renderShop=()=>{base();document.getElementById("catBanner")?.remove();
+ const c=state.category!=="all"&&state.category,m=c&&CATEGORY_META[c],u=m&&/^https?:/i.test(m.emo||"")?fixImg(m.emo):"";if(!u)return;
+ const b=document.createElement("div");b.id="catBanner";b.style.cssText="grid-column:1/-1;border-radius:18px;overflow:hidden;margin-bottom:14px;line-height:0;background:#eef2f7";
+ b.innerHTML=`<img src="${escT(u)}" alt="${escT(m.label)}" style="width:100%;height:auto;max-height:340px;object-fit:contain;display:block;margin:auto">`;
+ document.getElementById("shopGrid").prepend(b)}})();
 </script>
 </body>
 </html>
