@@ -2146,9 +2146,11 @@ setInterval(()=>{const c=document.getElementById("cartCountPill"),b=document.get
  const rules=(u.rules||[]).filter(r=>r.from&&!r.sel);
  if(rules.length){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(n.parentNode.nodeName)?2:1});const ns=[];while(w.nextNode())ns.push(w.currentNode);
   ns.forEach(n=>{let t=n.nodeValue,c=t;rules.forEach(r=>{if(c.includes(r.from))c=c.split(r.from).join(r.to)});if(c!==t)n.nodeValue=c})}
+ (u.emo||[]).filter(r=>r.from&&r.to).forEach(r=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT|OPTION)$/.test(n.parentNode.nodeName)||!n.nodeValue.includes(r.from)?2:1}),ns=[];while(w.nextNode())ns.push(w.currentNode);
+  ns.forEach(n=>{const parts=n.nodeValue.split(r.from),f=document.createDocumentFragment();parts.forEach((p,i)=>{i&&f.append(Object.assign(document.createElement("img"),{src:r.to,alt:r.from,className:"glc-emo",style:"height:1.3em;width:auto;vertical-align:-.3em;display:inline-block;object-fit:contain"}));p&&f.append(p)});n.parentNode.replaceChild(f,n)})});
  (u.hide||[]).forEach(id=>{const e=document.getElementById(id);e&&(e.style.display="none")});
  const els=(u.order||[]).map(i=>document.getElementById(i)).filter(Boolean);
- if(els.length>1){const m=document.createComment("");els[0].parentNode.insertBefore(m,els[0]);els.forEach(e=>m.parentNode.insertBefore(e,m));m.remove()}
+ if(els.length>1&&els.some((e,i)=>i&&els[i-1].compareDocumentPosition(e)&2)){const m=document.createComment("");els[0].parentNode.insertBefore(m,els[0]);els.forEach(e=>m.parentNode.insertBefore(e,m));m.remove()}
  if(mo)mo.observe(document.body,{childList:true,subtree:true,characterData:false})};
 let tm,mo=new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(apply,400)});
 const hook=()=>{const o=window.applySettings;if(typeof o==="function"&&!o._ui){const f=function(st){o(st);setTimeout(apply,50)};f._ui=1;window.applySettings=f}};
@@ -2224,6 +2226,16 @@ addEventListener("message",e=>{const d=e.data||{};
 addEventListener("beforeunload",()=>{try{sessionStorage.glcY=scrollY}catch(e){}});
 addEventListener("load",()=>setTimeout(()=>{try{scrollTo(0,+sessionStorage.glcY||0)}catch(e){}},1400));
 })();
+</script>
+<script>
+/* الشريط الأفقي للفئات: سحب بالماوس + ما يرجعش لأول الشريط */
+(()=>{const st=()=>document.getElementById("catStrip");
+ const bs=window.buildCatStrip;if(typeof bs==="function"&&!bs._k){const f=function(){const e=st(),x=e?e.scrollLeft:0;const r=bs.apply(this,arguments);const n=st();n&&(n.scrollLeft=x);return r};f._k=1;window.buildCatStrip=f}
+ document.head.append(Object.assign(document.createElement("style"),{textContent:"#catStrip{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;cursor:grab}#catStrip.drag{cursor:grabbing;scroll-behavior:auto}#catStrip.drag .cat-chip{pointer-events:none}"}));
+ let d=null;document.addEventListener("pointerdown",e=>{const el=e.target.closest&&e.target.closest("#catStrip");if(!el||e.pointerType!=="mouse")return;d={el,x:e.clientX,l:el.scrollLeft,m:0}});
+ addEventListener("pointermove",e=>{if(!d)return;const dx=e.clientX-d.x;if(Math.abs(dx)>4){d.m=1;d.el.classList.add("drag")}if(d.m)d.el.scrollLeft=d.l-dx});
+ addEventListener("pointerup",()=>{if(d){const el=d.el,m=d.m;d=null;setTimeout(()=>el.classList.remove("drag"),0);if(m)el.dataset.moved=1,setTimeout(()=>delete el.dataset.moved,50)}});
+ document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest("#catStrip");if(el&&el.dataset.moved){e.preventDefault();e.stopPropagation()}},true)})();
 </script>
 </body>
 </html>
