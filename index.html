@@ -2143,7 +2143,7 @@ setInterval(()=>{const c=document.getElementById("cartCountPill"),b=document.get
 <script>
 (()=>{const apply=()=>{const u=((typeof SETTINGS!=="undefined"&&SETTINGS)||{}).ui;if(!u)return;
  if(mo)mo.disconnect();
- const rules=(u.rules||[]).filter(r=>r.from);
+ const rules=(u.rules||[]).filter(r=>r.from&&!r.sel);
  if(rules.length){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(n.parentNode.nodeName)?2:1});const ns=[];while(w.nextNode())ns.push(w.currentNode);
   ns.forEach(n=>{let t=n.nodeValue,c=t;rules.forEach(r=>{if(c.includes(r.from))c=c.split(r.from).join(r.to)});if(c!==t)n.nodeValue=c})}
  (u.hide||[]).forEach(id=>{const e=document.getElementById(id);e&&(e.style.display="none")});
@@ -2153,6 +2153,77 @@ setInterval(()=>{const c=document.getElementById("cartCountPill"),b=document.get
 let tm,mo=new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(apply,400)});
 const hook=()=>{const o=window.applySettings;if(typeof o==="function"&&!o._ui){const f=function(st){o(st);setTimeout(apply,50)};f._ui=1;window.applySettings=f}};
 hook();setTimeout(()=>{hook();apply()},1200);setTimeout(apply,3000);mo.observe(document.body,{childList:true,subtree:true})})();
+</script>
+<script id="glc-visual-edit">
+/* التعديل البصري: سحب العناصر وتغيير شكلها + تطبيق التعديلات المحفوظة للزوار */
+(()=>{
+const EDIT=/[?&]glcEdit=1/.test(location.search)&&window.parent!==window;
+const U=()=>((typeof SETTINGS!=="undefined"&&SETTINGS)||{}).ui||{};
+let live={},on=true;
+const sty=document.getElementById("glc-ui-styles")||Object.assign(document.createElement("style"),{id:"glc-ui-styles"});document.head.append(sty);
+const rule=s=>{const d=[],n=v=>v!==undefined&&v!==""&&v!==null;
+ if(s.color)d.push(`color:${s.color}!important`);if(s.bg)d.push(`background:${s.bg}!important`);
+ if(s.tx||s.ty)d.push(`translate:${+s.tx||0}px ${+s.ty||0}px!important`);
+ if(n(s.s)&&+s.s!==100)d.push(`scale:${s.s/100}!important`);
+ if(n(s.r))d.push(`border-radius:${s.r}px!important`);
+ if(n(s.o)&&+s.o<100)d.push(`opacity:${s.o/100}!important`);
+ if(n(s.fs))d.push(`font-size:${s.fs}px!important`);
+ if(s.hide)d.push(EDIT?"opacity:.25!important":"display:none!important");
+ return d.length&&s.sel?`${s.sel}{${d.join(";")}}`:""};
+const merged=()=>{const m={};(U().styles||[]).forEach(s=>{if(s.sel)m[s.sel]=s});Object.keys(live).forEach(k=>{live[k]?m[k]=live[k]:delete m[k]});return m};
+const applyScoped=()=>(U().rules||[]).filter(r=>r.sel&&r.from).forEach(r=>{let el;try{el=document.querySelector(r.sel)}catch(e){}if(!el)return;
+ const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);
+ ns.forEach(n=>{if(n.nodeValue.includes(r.from)&&!(r.to.includes(r.from)&&n.nodeValue.includes(r.to)))n.nodeValue=n.nodeValue.split(r.from).join(r.to)})});
+const applyVisual=()=>{const u=U();sty.textContent=Object.values(merged()).map(rule).filter(Boolean).join("\n");applyScoped();
+ (u.imgs||[]).forEach(r=>{if(!r.from||!r.to)return;
+  document.querySelectorAll("img").forEach(i=>{if(i.getAttribute("src")===r.from){i.setAttribute("src",r.to);i.removeAttribute("srcset")}});
+  document.querySelectorAll("[style*='url(']").forEach(e=>{if(e.style.backgroundImage.includes(r.from))e.style.backgroundImage=`url("${r.to}")`})})};
+let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(applyVisual,300)}).observe(document.body,{childList:true,subtree:true});
+[600,1500,3200].forEach(ms=>setTimeout(applyVisual,ms));
+if(!EDIT)return;
+/* ---------- وضع التعديل ---------- */
+parent.postMessage({glc:"ready"},"*");
+document.head.append(Object.assign(document.createElement("style"),{textContent:
+".glc-h{outline:2px dashed #6C2BD9!important;outline-offset:2px;cursor:grab!important}.glc-s{outline:3px solid #1E3AE0!important;outline-offset:2px;touch-action:none}.glc-drag,.glc-drag *{cursor:grabbing!important}html:not(.glc-view) *{user-select:none!important;-webkit-user-drag:none}.glc-view .glc-h,.glc-view .glc-s{outline:0!important;cursor:auto!important}"}));
+const SECS=["categories","shop","services","printing","branches","about"];
+const hex=c=>{const m=(c||"").match(/[\d.]+/g);if(!m||m.length<3||(m[3]!==undefined&&+m[3]===0))return"";return"#"+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,"0")).join("")};
+const path=el=>{const p=[];while(el&&el!==document.body&&el.nodeType===1){if(el.id){p.unshift("#"+CSS.escape(el.id));break}
+ let s=el.nodeName.toLowerCase();const par=el.parentNode;if(par){const sib=[...par.children].filter(c=>c.nodeName===el.nodeName);if(sib.length>1)s+=`:nth-of-type(${sib.indexOf(el)+1})`}
+ p.unshift(s);el=el.parentNode}return p.join(">")};
+const bgUrl=el=>{const m=getComputedStyle(el).backgroundImage.match(/url\(["']?(.*?)["']?\)/);return m?m[1]:""};
+const textNodeAt=(el,x,y)=>{let n=null;try{const r=document.caretRangeFromPoint?document.caretRangeFromPoint(x,y):null;if(r&&r.startContainer.nodeType===3&&el.contains(r.startContainer)&&r.startContainer.nodeValue.trim())n=r.startContainer}catch(e){}
+ return n||[...el.childNodes].find(c=>c.nodeType===3&&c.nodeValue.trim())};
+const countText=s=>{let c=0;const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode())if(w.currentNode.nodeValue.includes(s))c++;return c};
+let hov=null,sel=null,drag=null,skipClick=false;
+const clr=()=>{hov&&hov.classList.remove("glc-h");hov=null};
+const stOf=p=>{const s=merged()[p]||{};const {sel:_,...r}=s;return r};
+const pickMsg=(el,x,y,extra)=>{const p=path(el),cs=getComputedStyle(el),st=stOf(p);
+ let section="",a=el;while(a){if(a.id&&SECS.includes(a.id)){section=a.id;break}a=a.parentElement}
+ const base={glc:"pick",path:p,section,tag:el.tagName,fixed:cs.position==="fixed",st,
+  cur:{color:hex(cs.color),bg:hex(cs.backgroundColor),r:parseInt(cs.borderTopLeftRadius)||0,fs:parseInt(cs.fontSize)||16,o:Math.round((+cs.opacity||1)*100)},...extra};
+ const img=el.tagName==="IMG"?el.getAttribute("src"):bgUrl(el);const tn=textNodeAt(el,x,y);
+ if(img&&(el.tagName==="IMG"||!tn))return{...base,img};
+ const text=tn?tn.nodeValue.trim():"";return{...base,text,count:text?countText(text):0,noText:!text}};
+const select=(el,x,y,extra)=>{sel&&sel.classList.remove("glc-s");sel=el;el.classList.add("glc-s");parent.postMessage(pickMsg(el,x,y,extra),"*")};
+const ok=el=>el&&el!==document.body&&el!==document.documentElement;
+document.addEventListener("mouseover",e=>{if(!on||drag)return;clr();if(ok(e.target)){hov=e.target;hov.classList.add("glc-h")}},true);
+document.addEventListener("pointerdown",e=>{if(!on||e.button>0||!ok(e.target))return;e.preventDefault();
+ const p=path(e.target);drag={el:e.target,x:e.clientX,y:e.clientY,p,st:{...stOf(p),sel:p},moved:false}},true);
+document.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(!drag.moved){if(Math.hypot(dx,dy)<6)return;drag.moved=true;document.documentElement.classList.add("glc-drag");clr()}
+ e.preventDefault();live[drag.p]={...drag.st,tx:Math.round((+drag.st.tx||0)+dx),ty:Math.round((+drag.st.ty||0)+dy)};applyVisual()},true);
+const end=e=>{if(!drag)return;const d=drag;drag=null;document.documentElement.classList.remove("glc-drag");
+ if(d.moved){skipClick=true;setTimeout(()=>skipClick=false,50);select(d.el,e.clientX,e.clientY,{moved:true});parent.postMessage({glc:"moved",path:d.p,st:stOf(d.p)},"*")}};
+document.addEventListener("pointerup",end,true);document.addEventListener("pointercancel",end,true);
+document.addEventListener("click",e=>{if(!on)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ if(skipClick||!ok(e.target))return;select(e.target,e.clientX,e.clientY)},true);
+["submit","dragstart","contextmenu"].forEach(n=>document.addEventListener(n,e=>{if(on)e.preventDefault()},true));
+addEventListener("message",e=>{const d=e.data||{};
+ if(d.glc==="mode"){parent.postMessage({glc:"ready"},"*");on=!!d.edit;document.documentElement.classList.toggle("glc-view",!on);if(!on)clr()}
+ if(d.glc==="style"&&d.path){if(d.st){live[d.path]={...d.st,sel:d.path}}else live[d.path]=null;applyVisual()}});
+addEventListener("beforeunload",()=>{try{sessionStorage.glcY=scrollY}catch(e){}});
+addEventListener("load",()=>setTimeout(()=>{try{scrollTo(0,+sessionStorage.glcY||0)}catch(e){}},1400));
+})();
 </script>
 </body>
 </html>
