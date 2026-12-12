@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>سياسة الاستبدال والخصوصية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1f2933;
+      --muted: #5f6b7a;
+      --accent: #0f766e;
+      --accent-soft: #e6f4f2;
+      --border: #e4e7ec;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Cairo", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.9;
+      padding: 32px 16px 64px;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      transition: background .2s, transform .2s;
+    }
+    .back:hover { background: #d3ece8; transform: translateX(3px); }
+
+    header { margin: 32px 0 28px; }
+    header h1 { font-size: 32px; font-weight: 700; line-height: 1.4; }
+    header p { color: var(--muted); margin-top: 6px; font-size: 16px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 28px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, .04);
+    }
+    .card-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+    .icon {
+      width: 44px; height: 44px;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .card h2 { font-size: 21px; font-weight: 700; }
+    .card p { color: #344054; font-size: 16px; }
+    .card ul { list-style: none; margin-top: 8px; }
+    .card li {
+      position: relative;
+      padding-inline-start: 26px;
+      margin-bottom: 6px;
+      color: #344054;
+    }
+    .card li::before {
+      content: "✓";
+      position: absolute;
+      inset-inline-start: 0;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    @media (max-width: 480px) {
+      header h1 { font-size: 26px; }
+      .card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="index.html">→ العودة إلى المتجر</a>
+
+    <header>
+      <h1>سياسة الاستبدال والخصوصية</h1>
+      <p>نلتزم بالوضوح والشفافية في كل ما يخص طلباتك وبياناتك.</p>
+    </header>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="icon">🔄</div>
+        <h2>سياسة الاستبدال</h2>
+      </div>
+      <p>يمكنك استبدال المنتج خلال <strong>3 أيام</strong> من تاريخ الشراء، بشرط:</p>
+      <ul>
+        <li>أن يكون المنتج بحالته الأصلية.</li>
+        <li>ألّا يكون قد استُخدم.</li>
+        <li>أن تكون الفاتورة بحوزتك.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="icon">🖨️</div>
+        <h2>خدمات الطباعة</h2>
+      </div>
+      <ul>
+        <li>تُحذف ملفات الطباعة تلقائيًا بعد <strong>60 يومًا</strong>.</li>
+        <li>يُحدَّد سعر خدمات التنسيق والكتابة بعد معاينة الملف.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="icon">🔒</div>
+        <h2>الخصوصية</h2>
+      </div>
+      <p>نستخدم اسمك ورقم هاتفك وعنوانك لغرض واحد فقط، هو تنفيذ طلبك والتواصل معك، ولا نشارك بياناتك مع أي طرف خارجي.</p>
+    </section>
+  </div>
+</body>
+</html>
