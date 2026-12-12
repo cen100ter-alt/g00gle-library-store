@@ -1014,7 +1014,7 @@ try{
 }catch(e){}
 
 let SETTINGS = null;
-try{ SETTINGS = JSON.parse(localStorage.getItem("glc_settings")||"null"); }catch(e){}
+try{ SETTINGS = JSON.parse(localStorage.getItem("glc_settings")||"null"); if(SETTINGS) delete SETTINGS.ui; }catch(e){}
 
 /* ==================== STATE ==================== */
 const state = {
@@ -1721,7 +1721,7 @@ async function loadCategories(){
 
 async function loadSettings(){
   try{
-    const res = await fetch(CONFIG.googleScriptUrl + "?action=getSettings").then(r=>r.json());
+    const res = await fetch(CONFIG.googleScriptUrl + "?action=getSettings&t=" + Date.now()).then(r=>r.json());
     if(res.ok && res.settings){
       try{ localStorage.setItem("glc_settings", JSON.stringify(res.settings)); }catch(e){}
       applySettings(res.settings);
@@ -2176,7 +2176,7 @@ const merged=()=>{const m={};(U().styles||[]).forEach(s=>{if(s.sel)m[s.sel]=s});
 const applyScoped=()=>(U().rules||[]).filter(r=>r.sel&&r.from).forEach(r=>{let el;try{el=document.querySelector(r.sel)}catch(e){}if(!el)return;
  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);
  ns.forEach(n=>{if(n.nodeValue.includes(r.from)&&!(r.to.includes(r.from)&&n.nodeValue.includes(r.to)))n.nodeValue=n.nodeValue.split(r.from).join(r.to)})});
-const applyVisual=()=>{const u=U();sty.textContent=Object.values(merged()).map(rule).filter(Boolean).join("\n");applyScoped();
+const applyVisual=()=>{const u=U();sty.textContent=Object.values(merged()).map(rule).filter(Boolean).join("\n");applyScoped();(u.links||[]).forEach(r=>{try{const e=document.querySelector(r.sel);e&&r.to&&e.getAttribute("href")!==r.to&&e.setAttribute("href",r.to)}catch(x){}});
  (u.imgs||[]).forEach(r=>{if(!r.from||!r.to)return;
   document.querySelectorAll("img").forEach(i=>{if(i.getAttribute("src")===r.from){i.setAttribute("src",r.to);i.removeAttribute("srcset")}});
   document.querySelectorAll("[style*='url(']").forEach(e=>{if(e.style.backgroundImage.includes(r.from))e.style.backgroundImage=`url("${r.to}")`})})};
@@ -2201,7 +2201,7 @@ const clr=()=>{hov&&hov.classList.remove("glc-h");hov=null};
 const stOf=p=>{const s=merged()[p]||{};const {sel:_,...r}=s;return r};
 const pickMsg=(el,x,y,extra)=>{const p=path(el),cs=getComputedStyle(el),st=stOf(p);
  let section="",a=el;while(a){if(a.id&&SECS.includes(a.id)){section=a.id;break}a=a.parentElement}
- const base={glc:"pick",path:p,section,tag:el.tagName,fixed:cs.position==="fixed",st,
+ const an=el.closest&&el.closest("a[href]");const base={glc:"pick",href:an?an.getAttribute("href"):undefined,linkPath:an?path(an):"",path:p,section,tag:el.tagName,fixed:cs.position==="fixed",st,
   cur:{color:hex(cs.color),bg:hex(cs.backgroundColor),r:parseInt(cs.borderTopLeftRadius)||0,fs:parseInt(cs.fontSize)||16,o:Math.round((+cs.opacity||1)*100)},...extra};
  const img=el.tagName==="IMG"?el.getAttribute("src"):bgUrl(el);const tn=textNodeAt(el,x,y);
  if(img&&(el.tagName==="IMG"||!tn))return{...base,img};
