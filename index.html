@@ -1554,16 +1554,24 @@ async function submitCheckout(e){
     branch: data.branch || "",
     items: itemsText,
     totalCount: cartTotalCount(),
-    cart: state.cart.map(i=>({code:i.code,qty:i.qty,color:i.color||""}))
+    cart: state.cart.filter(i=>!i.print).map(i=>({code:i.code,qty:i.qty,color:i.color||""}))
   };
 
   try{
+    const pids = await glcSendPrints(data);
+    if(pids.length){
+      const jobs = state.cart.filter(i=>i.print).map(i=>i.print);
+      orderData.notes = (orderData.notes ? orderData.notes+" | " : "") + "🖨️ طباعة: " + pids.join(", ");
+      const pl = jobs.map(j=>"🖨️ طلب طباعة "+j.pid+" — "+j.files.length+" ملف (تقديري ≈ "+j.est+" ج)").join("\n");
+      orderData.items = orderData.items ? orderData.items+"\n"+pl : pl;
+    }
+    window.__lastPids = pids;
     const res = await fetch(CONFIG.googleScriptUrl, {
       method:"POST",
       body: JSON.stringify(orderData)
     }).then(r => r.json());
     if(!res.ok) throw new Error(res.error || "server_error");
-    glcSuccess(res.id,res.total);
+    glcSuccess(res.id,res.total,{pids:window.__lastPids||[],branch:data.branch,delivery:data.delivery,items:orderData.items,name:data.name});
     $("#checkoutModal").classList.remove("open");
     state.cart = [];
     saveCart();
@@ -2252,6 +2260,53 @@ addEventListener("load",()=>setTimeout(()=>{try{scrollTo(0,+sessionStorage.glcY|
  addEventListener("pointermove",e=>{if(!d)return;const dx=e.clientX-d.x;if(Math.abs(dx)>4){d.m=1;d.el.classList.add("drag")}if(d.m)d.el.scrollLeft=d.l-dx});
  addEventListener("pointerup",()=>{if(d){const el=d.el,m=d.m;d=null;setTimeout(()=>el.classList.remove("drag"),0);if(m)el.dataset.moved=1,setTimeout(()=>delete el.dataset.moved,50)}});
  document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest("#catStrip");if(el&&el.dataset.moved){e.preventDefault();e.stopPropagation()}},true)})();
+</script>
+<script id="glc-print-cart">
+(()=>{const $=x=>document.querySelector(x),E=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let PF=[];const fi=$("#printFile"),form=$("#printForm");if(!fi||!form)return;fi.required=false;
+const pxBox=document.createElement("div");pxBox.id="pxFiles";pxBox.style.cssText="margin-top:10px;display:flex;flex-direction:column;gap:6px";$("#fileDrop").after(pxBox);
+const mb=n=>(n/1048576).toFixed(1)+" MB";
+const render=()=>{pxBox.innerHTML=PF.map((f,i)=>`<div style="display:flex;gap:8px;align-items:center;background:var(--bg,#f6f4ff);padding:8px 10px;border-radius:10px"><span>📄</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(f.name)}</span><small>${mb(f.size)}</small><button type="button" data-rm="${i}" style="border:0;background:none;font-size:16px;cursor:pointer">✕</button></div>`).join("")+(PF.length?`<small style="font-weight:800">${PF.length} ملف — هيتبعتوا كطلب واحد</small>`:"");
+ const t=$("#fileDropText");if(t)t.textContent=PF.length?"اضغط لإضافة ملفات تانية":"اسحب الملفات هنا أو اضغط للاختيار"};
+pxBox.onclick=e=>{const b=e.target.closest("[data-rm]");if(b){PF.splice(+b.dataset.rm,1);render()}};
+const sync=()=>{[...fi.files].forEach(f=>{if(!PF.some(x=>x.name===f.name&&x.size===f.size))PF.push(f)});fi.value="";render()};
+fi.addEventListener("change",()=>setTimeout(sync,0));$("#fileDrop").addEventListener("drop",()=>setTimeout(sync,30));
+const pp=$("#printPrice");if(pp&&!$("#pxEst")){const n=document.createElement("small");n.id="pxEst";n.style.cssText="display:block;color:#b45309;font-weight:700;margin-top:4px";n.textContent="⚠️ السعر تقديري — السعر النهائي بعد مراجعة الملفات";pp.parentNode.after(n)}
+const pg=$("#printPages");pg&&pg.closest(".field,div")&&(()=>{const l=pg.parentNode.querySelector("label");l&&(l.textContent="إجمالي عدد الصفحات (كل الملفات)")})();
+const sb=form.querySelector('button[type="submit"]');sb&&(sb.textContent="➕ أضف الطباعة للسلة");
+form.addEventListener("submit",async e=>{e.preventDefault();e.stopImmediatePropagation();
+ const name=$("#printName").value.trim(),phone=$("#printPhone").value.trim();
+ if(!PF.length)return showToast("اختار ملف واحد على الأقل","error");if(!name||!phone)return showToast("املأ الاسم والهاتف","error");
+ const q=n=>document.querySelector('input[name="'+n+'"]:checked').value;
+ const job={id:Date.now().toString(36),name,phone,files:[],color:q("color"),size:q("size"),sides:q("sides"),copies:parseInt($("#printCopies").value,10)||1,pages:parseInt($("#printPages").value,10)||1,notes:$("#printNotes").value.trim(),type:printTypeInfo(),est:parseFloat(($("#printPrice").textContent||"0"))||0};
+ sb.disabled=true;try{for(let i=0;i<PF.length;i++){const f=PF[i];sb.textContent="⏳ رفع "+(i+1)+" من "+PF.length;
+   if(f.size>30*1048576)throw new Error(f.name+" أكبر من 30MB");
+   const up=await fetch(CONFIG.googleScriptUrl,{method:"POST",body:JSON.stringify({action:"uploadImage",phone,name:f.name,mime:f.type,data:await fileToBase64(f)})}).then(r=>r.json());
+   if(!up.ok)throw new Error(up.error||"upload_failed");job.files.push({name:f.name,url:up.url,size:f.size})}
+  state.cart.push({code:"__print__"+job.id,qty:1,print:job});saveCart();updateCartBadge();renderCart();
+  PF=[];render();form.reset();calcPrintPrice();showToast("✅ اتضافت الطباعة للسلة — كمّل الطلب من السلة");typeof openCart==="function"&&openCart()
+ }catch(err){showToast("حدث خطأ: "+err.message,"error")}finally{sb.disabled=false;sb.textContent="➕ أضف الطباعة للسلة"}},true);
+/* سلة: كروت الطباعة */
+const rc=renderCart;renderCart=function(){rc();const jobs=state.cart.filter(i=>i.print);if(!jobs.length)return;const w=$("#cartItems");
+ w.innerHTML=jobs.map(i=>{const j=i.print;return `<div class="cart-item" style="align-items:flex-start"><div class="ci-img" style="display:grid;place-items:center;font-size:28px">🖨️</div><div class="ci-meta"><b>طلب طباعة — ${j.files.length} ملف</b><small style="display:block">${j.color==="color"?"ملوّن":"أبيض وأسود"} • ${E(j.size)} • ${j.sides==="double"?"وشين":"وش"} • ×${j.copies} • ${j.pages} صفحة</small><small style="display:block;color:#b45309;font-weight:800">≈ ${j.est.toFixed(2)} ج.م (تقديري — النهائي بعد المراجعة)</small><button type="button" class="btn btn-ghost" data-rmprint="${E(i.code)}" style="margin-top:6px">🗑️ حذف</button></div></div>`}).join("")+w.innerHTML};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rmprint]");if(b){state.cart=state.cart.filter(i=>i.code!==b.dataset.rmprint);saveCart();updateCartBadge();renderCart()}});
+renderCart();
+/* إرسال الطباعة عند تأكيد الطلب (طلب واحد وكود واحد لكل مهمة) */
+window.glcSendPrints=async d=>{const out=[];for(const i of state.cart.filter(x=>x.print)){const j=i.print;
+  if(!j.pid){const r=await fetch(CONFIG.googleScriptUrl,{method:"POST",body:JSON.stringify({action:"addPrintOrderMulti",name:d.name,phone:d.phone,files:j.files,color:j.color,size:j.size,sides:j.sides,copies:j.copies,pages:j.pages,notes:j.notes,type:j.type,est:j.est.toFixed(2)})}).then(x=>x.json());
+   if(!r.ok)throw new Error(r.error||"print_failed");j.pid=r.id;saveCart()}out.push(j.pid)}return out};
+/* تلميح واتساب الفرع + نافذة النجاح */
+const ck=document.getElementById("checkoutForm");if(ck){const hint=document.createElement("div");hint.id="waHint";hint.style.cssText="display:none;grid-column:1/-1;background:#ecfdf3;color:#067647;padding:10px;border-radius:10px;font-weight:700";ck.querySelector("#branchField").after(hint);
+ const upd=()=>{const dv=(ck.querySelector('input[name="delivery"]:checked')||{}).value==="delivery",bn=ck.querySelector('select[name="branch"]').value,b=(CONFIG.branches||[]).find(x=>x.name===bn);
+  hint.style.display=(!dv&&b&&branchWa(b))?"block":"none";hint.textContent="💬 بعد تأكيد الطلب هتقدر تكمّل على واتساب فرع "+bn};ck.addEventListener("change",upd);
+ const oc=openCheckout;openCheckout=function(){oc();const pj=state.cart.find(i=>i.print);if(pj){const f=ck.querySelector('[name="name"]'),p=ck.querySelector('[name="phone"]');f&&!f.value&&(f.value=pj.print.name);p&&!p.value&&(p.value=pj.print.phone)}}}
+const gs=window.glcSuccess;window.glcSuccess=function(id,total,x){gs(id,total);const box=document.querySelector("#glcDone .glc-box");if(!box||!x)return;
+ if(x.pids&&x.pids.length)box.querySelector(".glc-id").insertAdjacentHTML("afterend",'<p style="font-weight:800">🖨️ كود الطباعة: '+x.pids.map(E).join(" ، ")+"</p>");
+ const b=x.delivery!=="delivery"&&(CONFIG.branches||[]).find(y=>y.name===x.branch),l=b&&branchWa(b);if(!l)return;
+ const msg="🛒 *طلب جديد من مكتبات جوجل*\nكود الطلب: "+id+(x.pids&&x.pids.length?"\nكود الطباعة: "+x.pids.join(", "):"")+"\nالاسم: "+(x.name||"")+"\nالفرع: "+x.branch+"\n\n"+(x.items||"");
+ let u;try{u=new URL(l);u.searchParams.set("text",msg);u=u.toString()}catch(e){u=l}
+ box.insertAdjacentHTML("beforeend",'<a class="btn btn-primary btn-block" style="margin-top:10px;background:#16a34a" target="_blank" rel="noopener" href="'+E(u)+'">💬 كمّل عبر واتساب فرع '+E(x.branch)+"</a>")};
+})();
 </script>
 </body>
 </html>
