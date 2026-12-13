@@ -1521,11 +1521,11 @@ function initDeliveryToggle(){
       const isDelivery = document.querySelector('input[name="delivery"]:checked').value === "delivery";
       $("#addressField").style.display = isDelivery ? "flex" : "none";
       $("#areaField").style.display = isDelivery ? "flex" : "none";
-      $("#branchField").style.display = isDelivery ? "none" : "flex";
+      $("#branchField").style.display = "flex"; const bl=$("#branchField label"); if(bl) bl.innerHTML = (isDelivery?"الفرع الأقرب ليك (هيجهّز الطلب ويوصّله)":"اختر الفرع")+' <span class="req">*</span>';
       const addrInput = document.querySelector('input[name="address"]');
       const branchSel = document.querySelector('select[name="branch"]');
       if(addrInput) addrInput.required = isDelivery;
-      if(branchSel) branchSel.required = !isDelivery;
+      if(branchSel) branchSel.required = true;
     });
   });
 }
@@ -1563,7 +1563,7 @@ async function submitCheckout(e){
     const job0 = (state.cart.find(i=>i.print)||{}).print, hasProd = state.cart.some(i=>!i.print);
     window.__waItems = orderData.items;
     if(job0){
-      const where = data.delivery==="delivery" ? "توصيل: "+(data.address||"")+" "+(data.area||"") : "استلام من فرع: "+(data.branch||"");
+      const where = data.delivery==="delivery" ? "توصيل: "+(data.address||"")+" "+(data.area||"")+" (فرع: "+(data.branch||"")+")" : "استلام من فرع: "+(data.branch||"");
       const pl = "🖨️ طباعة ("+job0.files.length+" ملف) — تقديري ≈ "+job0.est.toFixed(2)+" ج";
       const pr = {files:job0.files,color:job0.color,size:job0.size,sides:job0.sides,copies:job0.copies,pages:job0.pages,type:job0.type,est:job0.est.toFixed(2)};
       window.__waItems = (orderData.items ? orderData.items+"\n" : "") + pl;
@@ -2185,13 +2185,13 @@ const hook=()=>{const o=window.applySettings;if(typeof o==="function"&&!o._ui){c
 hook();document.addEventListener("DOMContentLoaded",()=>{hook();apply()});setTimeout(()=>{hook();apply()},1200);setTimeout(apply,3000);mo.observe(document.body,{childList:true,subtree:true})})();
 </script>
 <script id="glc-visual-edit">
-/* التعديل البصري: سحب العناصر وتغيير شكلها + تطبيق التعديلات المحفوظة للزوار */
+/* التعديل البصري: سحب، أجهزة، تراجع، محاذاة + تطبيق التعديلات المحفوظة للزوار */
 (()=>{
 const EDIT=/[?&]glcEdit=1/.test(location.search)&&window.parent!==window;
 const U=()=>((typeof SETTINGS!=="undefined"&&SETTINGS)||{}).ui||{};
-let live={},on=true;
+let live={},on=true,bp="";
 const sty=document.getElementById("glc-ui-styles")||Object.assign(document.createElement("style"),{id:"glc-ui-styles"});document.head.append(sty);
-const rule=s=>{const d=[],n=v=>v!==undefined&&v!==""&&v!==null;
+const decl=s=>{const d=[],n=v=>v!==undefined&&v!==""&&v!==null;
  if(s.color)d.push(`color:${s.color}!important`);if(s.bg)d.push(`background:${s.bg}!important`);
  if(s.tx||s.ty)d.push(`translate:${+s.tx||0}px ${+s.ty||0}px!important`);
  if(n(s.s)&&+s.s!==100)d.push(`scale:${s.s/100}!important`);
@@ -2199,63 +2199,86 @@ const rule=s=>{const d=[],n=v=>v!==undefined&&v!==""&&v!==null;
  if(n(s.o)&&+s.o<100)d.push(`opacity:${s.o/100}!important`);
  if(n(s.fs))d.push(`font-size:${s.fs}px!important`);
  if(s.hide)d.push(EDIT?"opacity:.25!important":"display:none!important");
- return d.length&&s.sel?`${s.sel}{${d.join(";")}}`:""};
-const merged=()=>{const m={};(U().styles||[]).forEach(s=>{if(s.sel)m[s.sel]=s});Object.keys(live).forEach(k=>{live[k]?m[k]=live[k]:delete m[k]});return m};
+ return d.join(";")};
+const key=s=>s.sel+"|"+(s.bp||"");
+const merged=()=>{const m={};(U().styles||[]).forEach(s=>{if(s.sel)m[key(s)]=s});Object.keys(live).forEach(k=>{live[k]?m[k]=live[k]:delete m[k]});return m};
+const ent=(p,b)=>merged()[p+"|"+b]||null;
+const strip=s=>{if(!s)return{};const{sel,bp:_b,...r}=s;return r};
+const inherited=(p,b)=>b==="phone"?{...strip(ent(p,"")),...strip(ent(p,"tab"))}:b==="tab"?strip(ent(p,"")):{};
+const effective=(p,b)=>({...inherited(p,b),...strip(ent(p,b))});
+const css=()=>{const m=Object.values(merged());const by=b=>m.filter(s=>(s.bp||"")===b).map(s=>{const d=decl(s);return d?`${s.sel}{${d}}`:""}).filter(Boolean).join("\n");
+ let o=by("");const t=by("tab"),p=by("phone");if(t)o+=`\n@media(max-width:1024px){${t}}`;if(p)o+=`\n@media(max-width:640px){${p}}`;return o};
 const applyScoped=()=>(U().rules||[]).filter(r=>r.sel&&r.from).forEach(r=>{let el;try{el=document.querySelector(r.sel)}catch(e){}if(!el)return;
  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);
  ns.forEach(n=>{if(n.nodeValue.includes(r.from)&&!(r.to.includes(r.from)&&n.nodeValue.includes(r.to)))n.nodeValue=n.nodeValue.split(r.from).join(r.to)})});
-const applyVisual=()=>{const u=U();sty.textContent=Object.values(merged()).map(rule).filter(Boolean).join("\n");applyScoped();(u.links||[]).forEach(r=>{try{const e=document.querySelector(r.sel);if(!e||!r.to)return;if(e.tagName==="A"){e.getAttribute("href")!==r.to&&e.setAttribute("href",r.to)}else if(e.dataset.glcLink!==r.to)e.dataset.glcLink=r.to}catch(x){}});
+const applyVisual=()=>{const u=U();sty.textContent=css();applyScoped();
  (u.imgs||[]).forEach(r=>{if(!r.from||!r.to)return;
   document.querySelectorAll("img").forEach(i=>{if(i.getAttribute("src")===r.from){i.setAttribute("src",r.to);i.removeAttribute("srcset")}});
   document.querySelectorAll("[style*='url(']").forEach(e=>{if(e.style.backgroundImage.includes(r.from))e.style.backgroundImage=`url("${r.to}")`})})};
 let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(applyVisual,300)}).observe(document.body,{childList:true,subtree:true});
-document.addEventListener("DOMContentLoaded",applyVisual);
 [600,1500,3200].forEach(ms=>setTimeout(applyVisual,ms));
-if(!EDIT)window.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest("[data-glc-link]");if(!el)return;
- if(el.id==="waFloat"&&state.cart.length)return; /* لو فيه سلة، الواتس يبعت الطلب زي الأول */
- const to=el.dataset.glcLink;if(!/^(https?:|tel:|mailto:|#|\/)/i.test(to))return;e.preventDefault();e.stopImmediatePropagation();
- if(to[0]==="#"){const t=document.getElementById(to.slice(1));t&&t.scrollIntoView({behavior:"smooth"})}else if(/^(tel|mailto):/i.test(to))location.href=to;else window.open(to,"_blank","noopener")},true);
 if(!EDIT)return;
-/* ---------- وضع التعديل ---------- */
 parent.postMessage({glc:"ready"},"*");
+/* ---------- وضع التعديل ---------- */
 document.head.append(Object.assign(document.createElement("style"),{textContent:
-".glc-h{outline:2px dashed #6C2BD9!important;outline-offset:2px;cursor:grab!important}.glc-s{outline:3px solid #1E3AE0!important;outline-offset:2px;touch-action:none}.glc-drag,.glc-drag *{cursor:grabbing!important}html:not(.glc-view) *{user-select:none!important;-webkit-user-drag:none}.glc-view .glc-h,.glc-view .glc-s{outline:0!important;cursor:auto!important}"}));
+".glc-h{outline:2px dashed #6C2BD9!important;outline-offset:2px;cursor:grab!important}.glc-s{outline:3px solid #1E3AE0!important;outline-offset:2px;touch-action:none}.glc-drag,.glc-drag *{cursor:grabbing!important}html:not(.glc-view) *{user-select:none!important;-webkit-user-drag:none}.glc-view .glc-h,.glc-view .glc-s{outline:0!important;cursor:auto!important}.glc-g{position:fixed;background:#E11D8F;z-index:2147483647;pointer-events:none;display:none}"}));
+const gx=Object.assign(document.createElement("div"),{className:"glc-g"}),gy=Object.assign(document.createElement("div"),{className:"glc-g"});
+gx.style.cssText="top:0;bottom:0;width:1px";gy.style.cssText="left:0;right:0;height:1px";document.body.append(gx,gy);
 const SECS=["categories","shop","services","printing","branches","about"];
+const AT=["data-code","data-view","data-add","data-quick","data-goto-cat","data-cat","data-sr"];
 const hex=c=>{const m=(c||"").match(/[\d.]+/g);if(!m||m.length<3||(m[3]!==undefined&&+m[3]===0))return"";return"#"+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,"0")).join("")};
-const path=el=>{const p=[];while(el&&el!==document.body&&el.nodeType===1){if(el.id){p.unshift("#"+CSS.escape(el.id));break}
- let s=el.nodeName.toLowerCase();const par=el.parentNode;if(par){const sib=[...par.children].filter(c=>c.nodeName===el.nodeName);if(sib.length>1)s+=`:nth-of-type(${sib.indexOf(el)+1})`}
- p.unshift(s);el=el.parentNode}return p.join(">")};
+const uniq=s=>{try{return document.querySelectorAll(s).length===1}catch(e){return false}};
+const seg=el=>{if(el.id)return{s:"#"+CSS.escape(el.id),a:1};
+ for(const a of AT){const v=el.getAttribute(a);if(v){const s=`${el.nodeName.toLowerCase()}[${a}="${v.replace(/["\\]/g,"\\$&")}"]`;if(uniq(s))return{s,a:1}}}
+ let s=el.nodeName.toLowerCase();const par=el.parentNode;if(par){const sib=[...par.children].filter(c=>c.nodeName===el.nodeName);if(sib.length>1)s+=`:nth-of-type(${sib.indexOf(el)+1})`}return{s}};
+const path=el=>{const p=[];while(el&&el!==document.body&&el.nodeType===1){const g=seg(el);p.unshift(g.s);if(g.a)break;el=el.parentNode}return p.join(">")};
 const bgUrl=el=>{const m=getComputedStyle(el).backgroundImage.match(/url\(["']?(.*?)["']?\)/);return m?m[1]:""};
 const textNodeAt=(el,x,y)=>{let n=null;try{const r=document.caretRangeFromPoint?document.caretRangeFromPoint(x,y):null;if(r&&r.startContainer.nodeType===3&&el.contains(r.startContainer)&&r.startContainer.nodeValue.trim())n=r.startContainer}catch(e){}
  return n||[...el.childNodes].find(c=>c.nodeType===3&&c.nodeValue.trim())};
 const countText=s=>{let c=0;const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode())if(w.currentNode.nodeValue.includes(s))c++;return c};
 let hov=null,sel=null,drag=null,skipClick=false;
 const clr=()=>{hov&&hov.classList.remove("glc-h");hov=null};
-const stOf=p=>{const s=merged()[p]||{};const {sel:_,...r}=s;return r};
-const pickMsg=(el,x,y,extra)=>{const p=path(el),cs=getComputedStyle(el),st=stOf(p);
+const ok=el=>el&&el!==document.body&&el!==document.documentElement;
+const pickMsg=(el,x,y,extra)=>{const p=path(el),cs=getComputedStyle(el);
  let section="",a=el;while(a){if(a.id&&SECS.includes(a.id)){section=a.id;break}a=a.parentElement}
- const an=el.closest&&el.closest("a[href]");const tg=an||el.closest("button,[role=button]")||el;const base={glc:"pick",href:an?an.getAttribute("href"):((U().links||[]).find(r=>r.sel===path(tg))||{}).to,linkPath:path(tg),path:p,section,tag:el.tagName,fixed:cs.position==="fixed",st,
+ const pe=el.closest("[data-view],[data-add],[data-quick],[data-code]");
+ const base={glc:"pick",path:p,bp,section,tag:el.tagName,fixed:cs.position==="fixed",st:effective(p,bp),inh:inherited(p,bp),
+  product:pe?(pe.dataset.view||pe.dataset.add||pe.dataset.quick||pe.dataset.code):"",
   cur:{color:hex(cs.color),bg:hex(cs.backgroundColor),r:parseInt(cs.borderTopLeftRadius)||0,fs:parseInt(cs.fontSize)||16,o:Math.round((+cs.opacity||1)*100)},...extra};
  const img=el.tagName==="IMG"?el.getAttribute("src"):bgUrl(el);const tn=textNodeAt(el,x,y);
  if(img&&(el.tagName==="IMG"||!tn))return{...base,img};
  const text=tn?tn.nodeValue.trim():"";return{...base,text,count:text?countText(text):0,noText:!text}};
 const select=(el,x,y,extra)=>{sel&&sel.classList.remove("glc-s");sel=el;el.classList.add("glc-s");parent.postMessage(pickMsg(el,x,y,extra),"*")};
-const ok=el=>el&&el!==document.body&&el!==document.documentElement;
+const moved=p=>parent.postMessage({glc:"moved",path:p,bp,st:effective(p,bp)},"*");
 document.addEventListener("mouseover",e=>{if(!on||drag)return;clr();if(ok(e.target)){hov=e.target;hov.classList.add("glc-h")}},true);
 document.addEventListener("pointerdown",e=>{if(!on||e.button>0||!ok(e.target))return;e.preventDefault();
- const p=path(e.target);drag={el:e.target,x:e.clientX,y:e.clientY,p,st:{...stOf(p),sel:p},moved:false}},true);
-document.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ const p=path(e.target),r=e.target.getBoundingClientRect();
+ drag={el:e.target,x:e.clientX,y:e.clientY,p,st:{...effective(p,bp)},r,fixed:getComputedStyle(e.target).position==="fixed",moved:false}},true);
+document.addEventListener("pointermove",e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  if(!drag.moved){if(Math.hypot(dx,dy)<6)return;drag.moved=true;document.documentElement.classList.add("glc-drag");clr()}
- e.preventDefault();live[drag.p]={...drag.st,tx:Math.round((+drag.st.tx||0)+dx),ty:Math.round((+drag.st.ty||0)+dy)};applyVisual()},true);
-const end=e=>{if(!drag)return;const d=drag;drag=null;document.documentElement.classList.remove("glc-drag");
- if(d.moved){skipClick=true;setTimeout(()=>skipClick=false,50);select(d.el,e.clientX,e.clientY,{moved:true});parent.postMessage({glc:"moved",path:d.p,st:stOf(d.p)},"*")}};
+ e.preventDefault();gx.style.display=gy.style.display="none";
+ if(!e.altKey){const T=7,W=innerWidth,H=innerHeight,r=drag.r;
+  const snap=(targets,vals)=>{for(const[tv,v]of targets.map((t,i)=>[t,vals[i]]))if(Math.abs(tv-v)<T)return[tv,tv-v];return null};
+  const L=r.left+dx,R=r.right+dx,sx=snap([0,W,W/2],[L,R,(L+R)/2]);if(sx){dx+=sx[1];gx.style.left=sx[0]+"px";gx.style.display="block"}
+  if(drag.fixed){const Tp=r.top+dy,B=r.bottom+dy,sy=snap([0,H,H/2],[Tp,B,(Tp+B)/2]);if(sy){dy+=sy[1];gy.style.top=sy[0]+"px";gy.style.display="block"}}}
+ live[drag.p+"|"+bp]={...drag.st,sel:drag.p,bp,tx:Math.round((+drag.st.tx||0)+dx),ty:Math.round((+drag.st.ty||0)+dy)};applyVisual()},true);
+const end=e=>{if(!drag)return;const d=drag;drag=null;gx.style.display=gy.style.display="none";document.documentElement.classList.remove("glc-drag");
+ if(d.moved){skipClick=true;setTimeout(()=>skipClick=false,50);select(d.el,e.clientX,e.clientY,{moved:true});moved(d.p)}};
 document.addEventListener("pointerup",end,true);document.addEventListener("pointercancel",end,true);
 document.addEventListener("click",e=>{if(!on)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
  if(skipClick||!ok(e.target))return;select(e.target,e.clientX,e.clientY)},true);
 ["submit","dragstart","contextmenu"].forEach(n=>document.addEventListener(n,e=>{if(on)e.preventDefault()},true));
+/* أسهم الكيبورد للتحريك الدقيق + Ctrl+Z */
+let nt;document.addEventListener("keydown",e=>{if(!on)return;
+ if((e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)){e.preventDefault();parent.postMessage({glc:(e.key.toLowerCase()==="y"||e.shiftKey)?"redo":"undo"},"*");return}
+ if(!sel||!/^Arrow/.test(e.key))return;e.preventDefault();const n=e.shiftKey?10:1,p=path(sel),o={...effective(p,bp),sel:p,bp};
+ if(e.key==="ArrowLeft")o.tx=(+o.tx||0)-n;if(e.key==="ArrowRight")o.tx=(+o.tx||0)+n;if(e.key==="ArrowUp")o.ty=(+o.ty||0)-n;if(e.key==="ArrowDown")o.ty=(+o.ty||0)+n;
+ live[p+"|"+bp]=o;applyVisual();clearTimeout(nt);nt=setTimeout(()=>moved(p),250)},true);
 addEventListener("message",e=>{const d=e.data||{};
  if(d.glc==="mode"){parent.postMessage({glc:"ready"},"*");on=!!d.edit;document.documentElement.classList.toggle("glc-view",!on);if(!on)clr()}
- if(d.glc==="style"&&d.path){if(d.st){live[d.path]={...d.st,sel:d.path}}else live[d.path]=null;applyVisual()}});
+ if(d.glc==="device")bp=d.bp||"";
+ if(d.glc==="parent"&&sel&&ok(sel.parentElement))select(sel.parentElement,-1,-1);
+ if(d.glc==="style"&&d.path){const k=d.path+"|"+(d.bp||"");if(d.st)live[k]={...d.st,sel:d.path,bp:d.bp||""};else live[k]=null;applyVisual()}});
 addEventListener("beforeunload",()=>{try{sessionStorage.glcY=scrollY}catch(e){}});
 addEventListener("load",()=>setTimeout(()=>{try{scrollTo(0,+sessionStorage.glcY||0)}catch(e){}},1400));
 })();
@@ -2308,7 +2331,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-rmprint]")
 renderCart();
 /* إرسال الطباعة عند تأكيد الطلب (طلب واحد وكود واحد لكل مهمة) */
 window.glcSendPrints=async d=>{const out=[];for(const i of state.cart.filter(x=>x.print)){const j=i.print;
-  if(!j.pid){const r=await fetch(CONFIG.googleScriptUrl,{method:"POST",body:JSON.stringify({action:"addPrintOrderMulti",name:d.name,phone:d.phone,files:j.files,color:j.color,size:j.size,sides:j.sides,copies:j.copies,pages:j.pages,notes:j.notes,type:j.type,est:j.est.toFixed(2)})}).then(x=>x.json());
+  if(!j.pid){const r=await fetch(CONFIG.googleScriptUrl,{method:"POST",body:JSON.stringify({action:"addPrintOrderMulti",name:d.name,phone:d.phone,files:j.files,color:j.color,size:j.size,sides:j.sides,copies:j.copies,pages:j.pages,notes:j.notes,type:j.type,est:j.est.toFixed(2),branch:d.branch||"",delivery:d.delivery||"",address:d.address||"",area:d.area||""})}).then(x=>x.json());
    if(!r.ok)throw new Error(r.error||"print_failed");j.pid=r.id;saveCart()}out.push(j.pid)}return out};
 /* تلميح واتساب الفرع + نافذة النجاح */
 const ck=document.getElementById("checkoutForm");if(ck){const hint=document.createElement("div");hint.id="waHint";hint.style.cssText="display:none;grid-column:1/-1;background:#ecfdf3;color:#067647;padding:10px;border-radius:10px;font-weight:700";ck.querySelector("#branchField").after(hint);
@@ -2321,6 +2344,24 @@ const gs=window.glcSuccess;window.glcSuccess=function(id,total,x){gs(id,total);c
  const msg="🛒 *طلب جديد من مكتبات جوجل*\nكود الطلب: "+id+"\nالاسم: "+(x.name||"")+"\nالفرع: "+x.branch+"\n\n"+(x.items||"");
  let u;try{u=new URL(l);u.searchParams.set("text",msg);u=u.toString()}catch(e){u=l}
  if(window.__waAfter&&window.__waWin&&!window.__waWin.closed){window.__waWin.location=u;window.__waAfter=false;window.__waWin=null;return}window.__waAfter=false;box.insertAdjacentHTML("beforeend",'<a class="btn btn-primary btn-block" style="margin-top:10px;background:#16a34a" target="_blank" rel="noopener" href="'+E(u)+'">💬 كمّل عبر واتساب فرع '+E(x.branch)+"</a>")};
+})();
+</script>
+<script id="glc-maint">
+/* وضع الصيانة: السيرفر بيمنع الطلبات، وده بيعرض الشاشة. المبرمج بيفتح بـ ?glcDev=... */
+(()=>{const P=new URLSearchParams(location.search);
+ try{if(P.get("glcDev")){sessionStorage.glcDevTok=P.get("glcDev");history.replaceState(null,"",location.pathname+location.hash)}}catch(e){}
+ const EDIT=/[?&]glcEdit=1/.test(location.search)&&window.parent!==window;
+ let tok="";try{tok=sessionStorage.glcDevTok||""}catch(e){}
+ const U=(typeof CONFIG!=="undefined"&&CONFIG.googleScriptUrl)||"";if(!U)return;
+ const show=msg=>{if(document.getElementById("glcMaint"))return;const d=document.createElement("div");d.id="glcMaint";
+  d.style.cssText="position:fixed;inset:0;z-index:2147483646;background:#0f172a;color:#fff;display:grid;place-items:center;text-align:center;padding:24px";
+  const w=document.createElement("div");w.style.maxWidth="420px";w.innerHTML='<div style="font-size:64px">🛠️</div><h1 style="margin:12px 0;font-size:26px">الموقع تحت الصيانة</h1>';
+  const p=document.createElement("p");p.style.cssText="opacity:.85;line-height:1.9;font-size:16px";p.textContent=msg||"بنعمل شوية تحسينات وراجعين خلال وقت قصير. شكرًا لصبرك 🙏";w.append(p);d.append(w);document.body.append(d);document.documentElement.style.overflow="hidden"};
+ const _f=window.fetch;window.fetch=function(u,o){let url=String(u&&u.url||u);
+  if(url.indexOf(U)===0){try{if(tok&&o&&typeof o.body==="string"&&o.body[0]==="{"){const j=JSON.parse(o.body);j.devToken=tok;o={...o,body:JSON.stringify(j)}}}catch(e){}
+   return _f.call(this,u,o).then(r=>{try{if(!tok&&!EDIT)r.clone().json().then(j=>{j&&j.maint&&show(j.error||j.msg)}).catch(()=>{})}catch(e){}return r})}
+  return _f.apply(this,arguments)};
+ if(!EDIT&&!tok)_f(U+"?action=status&t="+Date.now()).then(r=>r.json()).then(r=>{r&&r.maint&&show(r.msg)}).catch(()=>{});
 })();
 </script>
 </body>
