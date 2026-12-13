@@ -474,6 +474,7 @@ html.glc-boot::before{content:"";position:fixed;inset:0;--c:linear-gradient(#888
 try{window.glcFast=!/[?&]glcEdit=1/.test(location.search)&&!!localStorage.getItem("glc_settings")&&!!localStorage.getItem("glc_live_products")}catch(e){}
 setTimeout(glcReveal,window.glcFast?1500:5000);</script>
 <style>#waCheckoutBtn{display:none!important}</style>
+<style>.pxbar{display:inline-block;width:70px;height:7px;background:#ddd;border-radius:4px;vertical-align:middle;overflow:hidden;position:relative}.pxbar i{position:absolute;top:0;bottom:0;width:35%;background:#6D28D9;border-radius:4px;animation:pxm 1s infinite ease-in-out}@keyframes pxm{0%{inset-inline-start:-35%}100%{inset-inline-start:100%}}</style>
 </head>
 <body>
 
@@ -2276,14 +2277,12 @@ const pxBox=document.createElement("div");pxBox.id="pxFiles";pxBox.style.cssText
 const mb=n=>(n/1048576).toFixed(1)+" MB";
 const uid=()=>{let u=localStorage.glcUid;if(!u){u="0"+Math.floor(1e9+Math.random()*9e9);localStorage.glcUid=u}return u};
 let act=0;const q=[];
-const upl=x=>new Promise(async res=>{x.st="up";x.pct=0;render();try{const b64=await fileToBase64(x.f),xhr=new XMLHttpRequest();xhr.open("POST",CONFIG.googleScriptUrl);
- xhr.upload.onprogress=e=>{if(e.lengthComputable){x.pct=Math.round(e.loaded/e.total*100);render()}};
- xhr.onload=()=>{try{const j=JSON.parse(xhr.responseText);if(j.ok){x.url=j.url;x.st="done"}else{x.st="err";x.err=j.error}}catch(e){x.st="err"}render();res()};
- xhr.onerror=()=>{x.st="err";render();res()};
- xhr.send(JSON.stringify({action:"uploadImage",phone:($("#printPhone").value.trim()||uid()),name:x.f.name,mime:x.f.type,data:b64}))}catch(e){x.st="err";render();res()}});
+const upl=x=>new Promise(async res=>{x.st="up";render();try{const b64=await fileToBase64(x.f);
+ const j=await fetch(CONFIG.googleScriptUrl,{method:"POST",body:JSON.stringify({action:"uploadImage",phone:($("#printPhone").value.trim()||uid()),name:x.f.name,mime:x.f.type,data:b64})}).then(r=>r.json());
+ if(j.ok){x.url=j.url;x.st="done"}else{x.st="err";x.err=j.error||"فشل"}}catch(e){x.st="err";x.err=String(e.message||e)}render();res()});
 const pump=()=>{while(act<2&&q.length){const x=q.shift();act++;upl(x).then(()=>{act--;x.done();pump()})}};
 const enqueue=x=>{x.st="wait";x.p=new Promise(r=>x.done=r);q.push(x);pump()};
-const render=()=>{pxBox.innerHTML=PF.map((x,i)=>{const f=x.f,st=x.st==="done"?"✅ اترفع":x.st==="up"?`<span style="display:inline-block;width:70px;height:7px;background:#ddd;border-radius:4px;vertical-align:middle"><span style="display:block;height:100%;width:${x.pct||0}%;background:#6D28D9;border-radius:4px"></span></span> ${x.pct||0}%`:x.st==="err"?`❌ فشل <button type="button" data-retry="${i}" style="border:0;background:none;cursor:pointer;font-size:15px">↻</button>`:"⏳ في الانتظار";
+const render=()=>{pxBox.innerHTML=PF.map((x,i)=>{const f=x.f,st=x.st==="done"?"✅ اترفع":x.st==="up"?`<span class="pxbar"><i></i></span> جاري الرفع...`:x.st==="err"?`❌ ${E(String(x.err||"فشل").slice(0,45))} <button type="button" data-retry="${i}" style="border:0;background:none;cursor:pointer;font-size:15px">↻</button>`:"⏳ في الانتظار";
  return `<div style="display:flex;gap:8px;align-items:center;background:var(--bg,#f6f4ff);padding:8px 10px;border-radius:10px"><span>📄</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(f.name)}</span><small>${mb(f.size)}</small><small style="font-weight:800;white-space:nowrap">${st}</small><button type="button" data-rm="${i}" style="border:0;background:none;font-size:16px;cursor:pointer">✕</button></div>`}).join("")+(PF.length?`<small style="font-weight:800">${PF.length} ملف — هيتبعتوا كطلب واحد</small>`:"");
  const t=$("#fileDropText");if(t)t.textContent=PF.length?"اضغط لإضافة ملفات تانية":"اسحب الملفات هنا أو اضغط للاختيار"};
 pxBox.onclick=e=>{const b=e.target.closest("[data-rm]"),r=e.target.closest("[data-retry]");if(b){PF.splice(+b.dataset.rm,1);render()}if(r){const x=PF[+r.dataset.retry];x&&enqueue(x)}};
