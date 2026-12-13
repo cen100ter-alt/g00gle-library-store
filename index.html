@@ -461,7 +461,7 @@ img{max-width:100%}
 .bnav{display:none}@media (max-width:768px){.quick3{margin-top:56px}}
 @media (max-width:768px){
  body{padding-bottom:72px}
- .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0 0;z-index:90;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding-bottom:env(safe-area-inset-bottom,0)}
+ .bnav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;inset:auto 0 0 0;z-index:90;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding-bottom:env(safe-area-inset-bottom,0)}
  .bnav a,.bnav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:11px;font-weight:800;color:#667;background:none;border:0;text-decoration:none;position:relative;font-family:inherit}
  .bnav span{font-size:21px}.bnav .on{color:var(--v,#6D28D9)}
  .bnav i{position:absolute;top:2px;inset-inline-end:22%;background:#e11d48;color:#fff;border-radius:10px;font-style:normal;font-size:10px;padding:1px 5px}
@@ -475,12 +475,7 @@ try{window.glcFast=!/[?&]glcEdit=1/.test(location.search)&&!!localStorage.getIte
 setTimeout(glcReveal,window.glcFast?1500:5000);</script>
 <style>#waCheckoutBtn{display:none!important}</style>
 <style>.pxbar{display:inline-block;width:70px;height:7px;background:#ddd;border-radius:4px;vertical-align:middle;overflow:hidden;position:relative}.pxbar i{position:absolute;top:0;bottom:0;width:35%;background:#6D28D9;border-radius:4px;animation:pxm 1s infinite ease-in-out}@keyframes pxm{0%{inset-inline-start:-35%}100%{inset-inline-start:100%}}</style>
-<style>
-#glcTrBtn{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;padding:0 12px;white-space:nowrap}
-#glcTrBtn b{font-size:13px;font-weight:800}
-#glcTrBtn i{font-style:normal}
-@media(max-width:1100px){#glcTrBtn{flex-direction:column;gap:0;min-width:44px;padding:0 4px;line-height:1.15}#glcTrBtn span{font-size:16px}#glcTrBtn b{font-size:10px}#glcTrBtn i{display:none}}
-</style>
+<style>#trackBtn{width:auto;padding:0 12px;gap:4px;display:inline-flex;align-items:center}.trk-t{font-size:12.5px;font-weight:800}@media (max-width:768px){#trackBtn{display:none}}</style>
 </head>
 <body>
 
@@ -498,8 +493,8 @@ setTimeout(glcReveal,window.glcFast?1500:5000);</script>
       <div class="search-results" id="searchResults"></div>
     </div>
     <div class="header-actions">
-      <button class="icon-btn" id="glcTrBtn" type="button" title="تتبّع طلبك" aria-label="تتبّع طلبك" onclick="window.glcTrack&&glcTrack('')"><span>📦</span><b>تتبّع<i> طلبك</i></b></button>
       <button class="icon-btn" id="mobileSearchBtn" style="display:none">🔍</button>
+      <button class="icon-btn" id="trackBtn" type="button" title="تتبّع طلبي" onclick="glcTrack()"><span class="glc-ico">🔎</span><span class="trk-t">تتبّع طلبي</span></button>
       <button class="icon-btn" id="cartBtn" type="button"><span id="cartIco">🛒</span><span class="cart-badge" id="cartBadge">0</span></button>
       <button class="icon-btn burger" id="burger" type="button" aria-label="القائمة"><span id="menuIco">☰</span></button>
     </div>
@@ -2169,8 +2164,8 @@ const p=document.createElement("p");p.style.cssText="text-align:center;padding:1
  q.innerHTML='<a href="#shop"><span>🛍️</span>تسوّق<small>أدوات وكتب</small></a><a href="#printing"><span>🖨️</span>اطبع ملفك<small>ارفع وإحنا نطبع</small></a><a href="#" id="q3wa"><span>💬</span>كلّمنا<small>واتساب</small></a>';h.after(q);
  q.querySelector("#q3wa").onclick=e=>{e.preventDefault();const w=document.getElementById("hdrWa");w&&w.href&&w.href.length>5&&!w.href.endsWith("#")?window.open(w.href,"_blank"):location.hash="#contact"}}
 const n=document.createElement("nav");n.className="bnav";
-n.innerHTML='<a href="#home"><span>🏠</span>الرئيسية</a><a href="#shop"><span>🛍️</span>المنتجات</a><a href="#printing"><span>🖨️</span>طباعة</a><button type="button" id="bnCart"><span>🛒</span>السلة<i id="bnCount" hidden></i></button><a href="#contact"><span>📞</span>تواصل</a>';
-document.body.append(n);n.querySelector("#bnCart").onclick=()=>document.getElementById("cartBtn").click();
+n.innerHTML='<a href="#home"><span>🏠</span>الرئيسية</a><a href="#shop"><span>🛍️</span>المنتجات</a><a href="#printing"><span>🖨️</span>طباعة</a><button type="button" id="bnCart"><span>🛒</span>السلة<i id="bnCount" hidden></i></button><button type="button" id="bnTrack"><span>🔎</span>تتبع</button><a href="#contact"><span>📞</span>تواصل</a>';
+document.body.append(n);n.querySelector("#bnTrack").onclick=()=>glcTrack();n.querySelector("#bnCart").onclick=()=>document.getElementById("cartBtn").click();
 const links=[...n.querySelectorAll("a")],io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id))}),{rootMargin:"-45% 0px -50% 0px"});
 ["home","shop","printing","contact"].forEach(i=>{const x=document.getElementById(i);x&&io.observe(x)});
 setInterval(()=>{const c=document.getElementById("cartCountPill"),b=document.getElementById("bnCount"),v=c?parseInt(c.textContent)||0:0;b.textContent=v;b.hidden=!v},800)})();
@@ -2370,6 +2365,15 @@ const gs=window.glcSuccess;window.glcSuccess=function(id,total,x){gs(id,total);c
   return _f.apply(this,arguments)};
  if(!EDIT&&!tok)_f(U+"?action=status&t="+Date.now()).then(r=>r.json()).then(r=>{r&&r.maint&&show(r.msg)}).catch(()=>{});
 })();
+</script>
+<script id="glc-track-icon">
+(()=>{const apply=st=>{const t=(st&&st.trackBtn)||{},ic=String(t.icon||"🔎"),lb=String(t.label||"").trim()||"تتبّع طلبي",short=lb.length>9?lb.slice(0,9):lb;
+ const h=typeof iconHTML==="function"?iconHTML(ic):escT(ic);
+ const a=document.querySelector("#trackBtn .glc-ico");if(a)a.innerHTML=h;const l=document.querySelector("#trackBtn .trk-t");if(l)l.textContent=lb;
+ const b=document.getElementById("bnTrack");if(b){b.innerHTML="<span>"+h+"</span>"+escT(short)}};
+const hook=()=>{const o=window.applySettings;if(typeof o==="function"&&!o._trk){const f=function(st){o.apply(this,arguments);try{apply(st)}catch(e){}};f._trk=1;window.applySettings=f}};
+document.head.append(Object.assign(document.createElement("style"),{textContent:"#trackBtn .ico-img,#bnTrack .ico-img{width:22px;height:22px;object-fit:contain;vertical-align:middle;border-radius:4px}#bnTrack span{display:flex;justify-content:center}"}));
+hook();setTimeout(hook,800);setTimeout(()=>{try{apply(typeof SETTINGS!=="undefined"?SETTINGS:null)}catch(e){}},900)})();
 </script>
 </body>
 </html>
