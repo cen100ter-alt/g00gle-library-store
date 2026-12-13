@@ -2367,7 +2367,9 @@ const gs=window.glcSuccess;window.glcSuccess=function(id,total,x){gs(id,total);c
 })();
 </script>
 <script id="glc-track-icon">
-(()=>{const apply=st=>{const t=(st&&st.trackBtn)||{},ic=String(t.icon||"🔎"),lb=String(t.label||"").trim()||"تتبّع طلبي",short=lb.length>9?lb.slice(0,9):lb;
+(()=>{const apply=st=>{const t=(st&&st.trackBtn)||{};let ic=String(t.icon||"").trim()||"🔎",lb=String(t.label||"").trim();
+ if(!/^(https?:|data:)/i.test(ic)&&[...ic].length>3){if(!lb)lb=ic;ic="🔎"}
+ lb=lb||"تتبّع طلبي";const short=lb.length>9?lb.slice(0,9):lb;
  const h=typeof iconHTML==="function"?iconHTML(ic):escT(ic);
  const a=document.querySelector("#trackBtn .glc-ico");if(a)a.innerHTML=h;const l=document.querySelector("#trackBtn .trk-t");if(l)l.textContent=lb;
  const b=document.getElementById("bnTrack");if(b){b.innerHTML="<span>"+h+"</span>"+escT(short)}};
