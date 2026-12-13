@@ -473,6 +473,7 @@ html.glc-boot::before{content:"";position:fixed;inset:0;--c:linear-gradient(#888
 <script>document.documentElement.classList.add("glc-boot");window.glcReveal=()=>document.documentElement.classList.remove("glc-boot");
 try{window.glcFast=!/[?&]glcEdit=1/.test(location.search)&&!!localStorage.getItem("glc_settings")&&!!localStorage.getItem("glc_live_products")}catch(e){}
 setTimeout(glcReveal,window.glcFast?1500:5000);</script>
+<style>#waCheckoutBtn{display:none!important}</style>
 </head>
 <body>
 
@@ -1584,7 +1585,7 @@ async function submitCheckout(e){
     $("#areaField").style.display = "none";
     $("#branchField").style.display = "flex";
   }catch(err){
-    showToast("حدث خطأ أثناء الإرسال: " + err.message, "error");
+    showToast("حدث خطأ أثناء الإرسال: " + err.message, "error");try{window.__waWin&&window.__waWin.close()}catch(x){}window.__waAfter=false;window.__waWin=null;
   }finally{
     if(submitBtn){ submitBtn.disabled = false; submitBtn.textContent = original; }
   }
@@ -1759,8 +1760,7 @@ function updateWaFloat(){
   const el = $("#waFloat");
   if(!el) return;
   el.onclick = () => {
-    if(state.cart.length) sendCartToWhatsApp();
-    else window.open(CONFIG.whatsappLink || `https://wa.me/${CONFIG.whatsappNumber}`, "_blank");
+    window.open(CONFIG.whatsappLink || `https://wa.me/${CONFIG.whatsappNumber}`, "_blank");
   };
 }
 
@@ -2298,14 +2298,14 @@ window.glcSendPrints=async d=>{const out=[];for(const i of state.cart.filter(x=>
 /* تلميح واتساب الفرع + نافذة النجاح */
 const ck=document.getElementById("checkoutForm");if(ck){const hint=document.createElement("div");hint.id="waHint";hint.style.cssText="display:none;grid-column:1/-1;background:#ecfdf3;color:#067647;padding:10px;border-radius:10px;font-weight:700";ck.querySelector("#branchField").after(hint);
  const upd=()=>{const dv=(ck.querySelector('input[name="delivery"]:checked')||{}).value==="delivery",bn=ck.querySelector('select[name="branch"]').value,b=(CONFIG.branches||[]).find(x=>x.name===bn);
-  hint.style.display=(!dv&&b&&branchWa(b))?"block":"none";hint.textContent="💬 بعد تأكيد الطلب هتقدر تكمّل على واتساب فرع "+bn};ck.addEventListener("change",upd);
+  hint.style.display=(!dv&&b&&branchWa(b))?"block":"none";hint.innerHTML='<button type="button" id="waSubmit" class="btn btn-block" style="background:#16a34a;color:#fff">💬 أكّد الطلب وكمّل عبر واتساب فرع '+E(bn)+"</button>"};ck.addEventListener("change",upd);hint.addEventListener("click",e=>{if(!e.target.closest("#waSubmit"))return;if(!ck.reportValidity())return;window.__waAfter=true;window.__waWin=window.open("about:blank","_blank");ck.requestSubmit()});
  const oc=openCheckout;openCheckout=function(){oc();const pj=state.cart.find(i=>i.print);if(pj){const f=ck.querySelector('[name="name"]'),p=ck.querySelector('[name="phone"]');f&&!f.value&&(f.value=pj.print.name);p&&!p.value&&(p.value=pj.print.phone)}}}
 const gs=window.glcSuccess;window.glcSuccess=function(id,total,x){gs(id,total);const box=document.querySelector("#glcDone .glc-box");if(!box||!x)return;
  if(x.pids&&x.pids.length)box.querySelector(".glc-id").insertAdjacentHTML("afterend",'<p style="font-weight:800">🖨️ كود الطباعة: '+x.pids.map(E).join(" ، ")+"</p>");
  const b=x.delivery!=="delivery"&&(CONFIG.branches||[]).find(y=>y.name===x.branch),l=b&&branchWa(b);if(!l)return;
  const msg="🛒 *طلب جديد من مكتبات جوجل*\nكود الطلب: "+id+(x.pids&&x.pids.length?"\nكود الطباعة: "+x.pids.join(", "):"")+"\nالاسم: "+(x.name||"")+"\nالفرع: "+x.branch+"\n\n"+(x.items||"");
  let u;try{u=new URL(l);u.searchParams.set("text",msg);u=u.toString()}catch(e){u=l}
- box.insertAdjacentHTML("beforeend",'<a class="btn btn-primary btn-block" style="margin-top:10px;background:#16a34a" target="_blank" rel="noopener" href="'+E(u)+'">💬 كمّل عبر واتساب فرع '+E(x.branch)+"</a>")};
+ if(window.__waAfter&&window.__waWin&&!window.__waWin.closed){window.__waWin.location=u;window.__waAfter=false;window.__waWin=null;return}window.__waAfter=false;box.insertAdjacentHTML("beforeend",'<a class="btn btn-primary btn-block" style="margin-top:10px;background:#16a34a" target="_blank" rel="noopener" href="'+E(u)+'">💬 كمّل عبر واتساب فرع '+E(x.branch)+"</a>")};
 })();
 </script>
 </body>
