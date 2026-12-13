@@ -1559,20 +1559,28 @@ async function submitCheckout(e){
   };
 
   try{
-    const pids = await glcSendPrints(data);
-    if(pids.length){
-      const jobs = state.cart.filter(i=>i.print).map(i=>i.print);
-      orderData.notes = (orderData.notes ? orderData.notes+" | " : "") + "🖨️ طباعة: " + pids.join(", ");
-      const pl = jobs.map(j=>"🖨️ طلب طباعة "+j.pid+" — "+j.files.length+" ملف (تقديري ≈ "+j.est+" ج)").join("\n");
-      orderData.items = orderData.items ? orderData.items+"\n"+pl : pl;
+    const job0 = (state.cart.find(i=>i.print)||{}).print, hasProd = state.cart.some(i=>!i.print);
+    window.__waItems = orderData.items;
+    if(job0){
+      const where = data.delivery==="delivery" ? "توصيل: "+(data.address||"")+" "+(data.area||"") : "استلام من فرع: "+(data.branch||"");
+      const pl = "🖨️ طباعة ("+job0.files.length+" ملف) — تقديري ≈ "+job0.est.toFixed(2)+" ج";
+      const pr = {files:job0.files,color:job0.color,size:job0.size,sides:job0.sides,copies:job0.copies,pages:job0.pages,type:job0.type,est:job0.est.toFixed(2)};
+      window.__waItems = (orderData.items ? orderData.items+"\n" : "") + pl;
+      if(!hasProd){
+        delete orderData.cart; delete orderData.items; delete orderData.totalCount;
+        orderData.action = "addPrintOrderMulti"; Object.assign(orderData, pr, {notes:[job0.notes,data.notes,where].filter(Boolean).join(" | ")});
+      }else{
+        orderData.action = "addCombinedOrder"; orderData.print = Object.assign(pr,{notes:job0.notes}); orderData.items = window.__waItems;
+      }
     }
+    const pids = [];
     window.__lastPids = pids;
     const res = await fetch(CONFIG.googleScriptUrl, {
       method:"POST",
       body: JSON.stringify(orderData)
     }).then(r => r.json());
     if(!res.ok) throw new Error(res.error || "server_error");
-    glcSuccess(res.id,res.total,{pids:window.__lastPids||[],branch:data.branch,delivery:data.delivery,items:orderData.items,name:data.name});
+    glcSuccess(res.id,res.total,{pids:[],branch:data.branch,delivery:data.delivery,items:window.__waItems,name:data.name});
     $("#checkoutModal").classList.remove("open");
     state.cart = [];
     saveCart();
@@ -2266,10 +2274,20 @@ addEventListener("load",()=>setTimeout(()=>{try{scrollTo(0,+sessionStorage.glcY|
 let PF=[];const fi=$("#printFile"),form=$("#printForm");if(!fi||!form)return;fi.required=false;
 const pxBox=document.createElement("div");pxBox.id="pxFiles";pxBox.style.cssText="margin-top:10px;display:flex;flex-direction:column;gap:6px";$("#fileDrop").after(pxBox);
 const mb=n=>(n/1048576).toFixed(1)+" MB";
-const render=()=>{pxBox.innerHTML=PF.map((f,i)=>`<div style="display:flex;gap:8px;align-items:center;background:var(--bg,#f6f4ff);padding:8px 10px;border-radius:10px"><span>📄</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(f.name)}</span><small>${mb(f.size)}</small><button type="button" data-rm="${i}" style="border:0;background:none;font-size:16px;cursor:pointer">✕</button></div>`).join("")+(PF.length?`<small style="font-weight:800">${PF.length} ملف — هيتبعتوا كطلب واحد</small>`:"");
+const uid=()=>{let u=localStorage.glcUid;if(!u){u="0"+Math.floor(1e9+Math.random()*9e9);localStorage.glcUid=u}return u};
+let act=0;const q=[];
+const upl=x=>new Promise(async res=>{x.st="up";x.pct=0;render();try{const b64=await fileToBase64(x.f),xhr=new XMLHttpRequest();xhr.open("POST",CONFIG.googleScriptUrl);
+ xhr.upload.onprogress=e=>{if(e.lengthComputable){x.pct=Math.round(e.loaded/e.total*100);render()}};
+ xhr.onload=()=>{try{const j=JSON.parse(xhr.responseText);if(j.ok){x.url=j.url;x.st="done"}else{x.st="err";x.err=j.error}}catch(e){x.st="err"}render();res()};
+ xhr.onerror=()=>{x.st="err";render();res()};
+ xhr.send(JSON.stringify({action:"uploadImage",phone:($("#printPhone").value.trim()||uid()),name:x.f.name,mime:x.f.type,data:b64}))}catch(e){x.st="err";render();res()}});
+const pump=()=>{while(act<2&&q.length){const x=q.shift();act++;upl(x).then(()=>{act--;x.done();pump()})}};
+const enqueue=x=>{x.st="wait";x.p=new Promise(r=>x.done=r);q.push(x);pump()};
+const render=()=>{pxBox.innerHTML=PF.map((x,i)=>{const f=x.f,st=x.st==="done"?"✅ اترفع":x.st==="up"?`<span style="display:inline-block;width:70px;height:7px;background:#ddd;border-radius:4px;vertical-align:middle"><span style="display:block;height:100%;width:${x.pct||0}%;background:#6D28D9;border-radius:4px"></span></span> ${x.pct||0}%`:x.st==="err"?`❌ فشل <button type="button" data-retry="${i}" style="border:0;background:none;cursor:pointer;font-size:15px">↻</button>`:"⏳ في الانتظار";
+ return `<div style="display:flex;gap:8px;align-items:center;background:var(--bg,#f6f4ff);padding:8px 10px;border-radius:10px"><span>📄</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(f.name)}</span><small>${mb(f.size)}</small><small style="font-weight:800;white-space:nowrap">${st}</small><button type="button" data-rm="${i}" style="border:0;background:none;font-size:16px;cursor:pointer">✕</button></div>`}).join("")+(PF.length?`<small style="font-weight:800">${PF.length} ملف — هيتبعتوا كطلب واحد</small>`:"");
  const t=$("#fileDropText");if(t)t.textContent=PF.length?"اضغط لإضافة ملفات تانية":"اسحب الملفات هنا أو اضغط للاختيار"};
-pxBox.onclick=e=>{const b=e.target.closest("[data-rm]");if(b){PF.splice(+b.dataset.rm,1);render()}};
-const sync=()=>{[...fi.files].forEach(f=>{if(!PF.some(x=>x.name===f.name&&x.size===f.size))PF.push(f)});fi.value="";render()};
+pxBox.onclick=e=>{const b=e.target.closest("[data-rm]"),r=e.target.closest("[data-retry]");if(b){PF.splice(+b.dataset.rm,1);render()}if(r){const x=PF[+r.dataset.retry];x&&enqueue(x)}};
+const sync=()=>{[...fi.files].forEach(f=>{if(f.size>30*1048576){showToast(f.name+" أكبر من 30MB","error");return}if(!PF.some(x=>x.f.name===f.name&&x.f.size===f.size)){const x={f};PF.push(x);enqueue(x)}});fi.value="";render()};
 fi.addEventListener("change",()=>setTimeout(sync,0));$("#fileDrop").addEventListener("drop",()=>setTimeout(sync,30));
 const pp=$("#printPrice");if(pp&&!$("#pxEst")){const n=document.createElement("small");n.id="pxEst";n.style.cssText="display:block;color:#b45309;font-weight:700;margin-top:4px";n.textContent="⚠️ السعر تقديري — السعر النهائي بعد مراجعة الملفات";pp.parentNode.after(n)}
 const pg=$("#printPages");pg&&pg.closest(".field,div")&&(()=>{const l=pg.parentNode.querySelector("label");l&&(l.textContent="إجمالي عدد الصفحات (كل الملفات)")})();
@@ -2277,12 +2295,10 @@ const sb=form.querySelector('button[type="submit"]');sb&&(sb.textContent="➕ أ
 form.addEventListener("submit",async e=>{e.preventDefault();e.stopImmediatePropagation();
  const name=$("#printName").value.trim(),phone=$("#printPhone").value.trim();
  if(!PF.length)return showToast("اختار ملف واحد على الأقل","error");if(!name||!phone)return showToast("املأ الاسم والهاتف","error");
+ if(state.cart.some(i=>i.print))return showToast("في طلب طباعة في السلة بالفعل — كمّل الطلب أو احذفه الأول","error");
  const q=n=>document.querySelector('input[name="'+n+'"]:checked').value;
  const job={id:Date.now().toString(36),name,phone,files:[],color:q("color"),size:q("size"),sides:q("sides"),copies:parseInt($("#printCopies").value,10)||1,pages:parseInt($("#printPages").value,10)||1,notes:$("#printNotes").value.trim(),type:printTypeInfo(),est:parseFloat(($("#printPrice").textContent||"0"))||0};
- sb.disabled=true;try{for(let i=0;i<PF.length;i++){const f=PF[i];sb.textContent="⏳ رفع "+(i+1)+" من "+PF.length;
-   if(f.size>30*1048576)throw new Error(f.name+" أكبر من 30MB");
-   const up=await fetch(CONFIG.googleScriptUrl,{method:"POST",body:JSON.stringify({action:"uploadImage",phone,name:f.name,mime:f.type,data:await fileToBase64(f)})}).then(r=>r.json());
-   if(!up.ok)throw new Error(up.error||"upload_failed");job.files.push({name:f.name,url:up.url,size:f.size})}
+ sb.disabled=true;try{sb.textContent="⏳ بنكمّل رفع الملفات...";await Promise.all(PF.map(x=>x.p));if(PF.some(x=>x.st!=="done"))throw new Error("فيه ملف فشل رفعه — اضغط ↻ جنبه");PF.forEach(x=>job.files.push({name:x.f.name,url:x.url,size:x.f.size}));
   state.cart.push({code:"__print__"+job.id,qty:1,print:job});saveCart();updateCartBadge();renderCart();
   PF=[];render();form.reset();calcPrintPrice();showToast("✅ اتضافت الطباعة للسلة — كمّل الطلب من السلة");typeof openCart==="function"&&openCart()
  }catch(err){showToast("حدث خطأ: "+err.message,"error")}finally{sb.disabled=false;sb.textContent="➕ أضف الطباعة للسلة"}},true);
@@ -2301,9 +2317,9 @@ const ck=document.getElementById("checkoutForm");if(ck){const hint=document.crea
   hint.style.display=(!dv&&b&&branchWa(b))?"block":"none";hint.innerHTML='<button type="button" id="waSubmit" class="btn btn-block" style="background:#16a34a;color:#fff">💬 أكّد الطلب وكمّل عبر واتساب فرع '+E(bn)+"</button>"};ck.addEventListener("change",upd);hint.addEventListener("click",e=>{if(!e.target.closest("#waSubmit"))return;if(!ck.reportValidity())return;window.__waAfter=true;window.__waWin=window.open("about:blank","_blank");ck.requestSubmit()});
  const oc=openCheckout;openCheckout=function(){oc();const pj=state.cart.find(i=>i.print);if(pj){const f=ck.querySelector('[name="name"]'),p=ck.querySelector('[name="phone"]');f&&!f.value&&(f.value=pj.print.name);p&&!p.value&&(p.value=pj.print.phone)}}}
 const gs=window.glcSuccess;window.glcSuccess=function(id,total,x){gs(id,total);const box=document.querySelector("#glcDone .glc-box");if(!box||!x)return;
- if(x.pids&&x.pids.length)box.querySelector(".glc-id").insertAdjacentHTML("afterend",'<p style="font-weight:800">🖨️ كود الطباعة: '+x.pids.map(E).join(" ، ")+"</p>");
+ {const k=String(id).charAt(0),lb=k==="P"?"🖨️ طلب طباعة":k==="T"?"🖨️ + 🛍️ طباعة ومنتجات (كود واحد)":"🛍️ طلب منتجات";box.querySelector(".glc-id").insertAdjacentHTML("afterend",'<p style="font-weight:800">'+lb+"</p>")}
  const b=x.delivery!=="delivery"&&(CONFIG.branches||[]).find(y=>y.name===x.branch),l=b&&branchWa(b);if(!l)return;
- const msg="🛒 *طلب جديد من مكتبات جوجل*\nكود الطلب: "+id+(x.pids&&x.pids.length?"\nكود الطباعة: "+x.pids.join(", "):"")+"\nالاسم: "+(x.name||"")+"\nالفرع: "+x.branch+"\n\n"+(x.items||"");
+ const msg="🛒 *طلب جديد من مكتبات جوجل*\nكود الطلب: "+id+"\nالاسم: "+(x.name||"")+"\nالفرع: "+x.branch+"\n\n"+(x.items||"");
  let u;try{u=new URL(l);u.searchParams.set("text",msg);u=u.toString()}catch(e){u=l}
  if(window.__waAfter&&window.__waWin&&!window.__waWin.closed){window.__waWin.location=u;window.__waAfter=false;window.__waWin=null;return}window.__waAfter=false;box.insertAdjacentHTML("beforeend",'<a class="btn btn-primary btn-block" style="margin-top:10px;background:#16a34a" target="_blank" rel="noopener" href="'+E(u)+'">💬 كمّل عبر واتساب فرع '+E(x.branch)+"</a>")};
 })();
