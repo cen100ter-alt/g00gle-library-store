@@ -2666,7 +2666,7 @@ const oa=window.applySettings;if(typeof oa==="function")window.applySettings=fun
 </style>
 <script id="gx-pages-js">
 (()=>{
-if(/[?&]glcEdit=1/.test(location.search))return;
+const EDIT=/[?&]glcEdit=1/.test(location.search)&&window.parent!==window;
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const RT={home:"home",shop:"shop",categories:"shop",services:"services",printing:"printing",print:"printing",branches:"branches",contact:"contact",about:"about"};
 const TITLE={shop:"المنتجات",services:"خدماتنا",printing:"الطباعة أونلاين",branches:"فروعنا",contact:"تواصل معنا",about:"من نحن"};
@@ -2695,10 +2695,12 @@ function show(pg){
  const t=$("#gxPgTitle");if(t)t.textContent=TITLE[pg]||"";
  $$(".bnav a").forEach(a=>a.classList.toggle("on",RT[(a.getAttribute("href")||"").slice(1)]===pg));
  $$("#mainNav a").forEach(a=>a.classList.toggle("active",RT[(a.getAttribute("href")||"").slice(1)]===pg));
- document.title=(TITLE[pg]?TITLE[pg]+" | ":"")+(window.__gxT||(window.__gxT=document.title.split(" | ").pop()))}
+ document.title=(TITLE[pg]?TITLE[pg]+" | ":"")+(window.__gxT||(window.__gxT=document.title.split(" | ").pop()));
+ $$(".gx-add").forEach(el=>{const b=el.querySelector("[data-pg]");el.classList.toggle("pg-off",!b||b.dataset.pg!==pg)});
+ if(EDIT)try{parent.postMessage({glc:"page",pg},"*")}catch(e){}}
 function go(pg,push=true){
  if(cur)pos[cur]=window.scrollY;
- const h="#"+pg;if(push&&location.hash!==h)history.pushState({pg,i:((history.state&&history.state.i)||0)+1},"",h);
+ const h="#"+pg;if(push&&location.hash!==h)history[EDIT?"replaceState":"pushState"]({pg,i:((history.state&&history.state.i)||0)+1},"",h);
  show(pg);window.scrollTo({top:0,behavior:"instant"})}
 function route(fromPop){
  const h=location.hash.replace(/^#\/?/,"");
@@ -2719,6 +2721,7 @@ window.updateActiveNav=function(){$$("#mainNav a").forEach(a=>a.classList.toggle
 window.addEventListener("popstate",()=>route(true));window.addEventListener("hashchange",()=>route());
 try{history.scrollRestoration="manual"}catch(e){}
 if(!history.state)history.replaceState({pg:RT[location.hash.slice(1).split("/")[0]]||"home",i:0},"");
+addEventListener("message",e=>{const d=e.data||{};if(EDIT&&d.glc==="page"&&RT[d.pg])go(RT[d.pg],false)});
 route();chips();
 new MutationObserver(()=>{if(cur)show(cur)}).observe(document.body,{childList:true});
 setTimeout(chips,1200);
