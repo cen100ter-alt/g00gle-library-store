@@ -1016,6 +1016,7 @@ function mapProduct(p){
     available: p.available || "yes",
     createdAt: p.createdAt || "",
     colors: String(p.colors||""),
+    description: String(p.description||""),
     image_search_url: "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(p.name)
   };
 }
@@ -2554,12 +2555,13 @@ window.openProduct=function(code){
  const pics=[p.image,...(IMGS[code]||[])].filter(Boolean),cl=colorList(p),qty=cl.map(()=>0);let one=1;
  const sim=PRODUCTS.filter(x=>x.category===p.category&&x.code!==code).slice(0,4);
  const ph=`<div class="ph-emo" style="font-size:90px">${catEmo(p.category)}</div>`;
+ const dsc=String(p.description||"").trim(),descHtml=dsc?`<div class="gx-desc"><h3>📝 وصف المنتج</h3><p>${E(dsc).replace(/\n/g,"<br>")}</p></div>`:"";
  pp.innerHTML=`<div class="gx-bar"><button id="gxBack">→ رجوع</button><span>${E(p.name)}</span><button id="gxCart">🛒</button></div>
  <div class="gx-pg"><div><div class="gx-main">${pics[0]?`<img id="gxBig" src="${E(pics[0])}" alt="${E(p.name)}">`:ph}</div>${pics.length>1?`<div class="gx-th">${pics.map((u,i)=>`<img src="${E(u)}" data-i="${i}" class="${i?"":"on"}">`).join("")}</div>`:""}</div>
  <div class="gx-info"><small>${E(catLabel(p.category))} • كود ${E(p.code)}</small><h1>${E(p.name)}</h1>
  ${p.price?`<div class="gx-pr">${E(p.price)} ج.م</div>`:`<div class="gx-pr" style="font-size:15px">💬 السعر عند التواصل عبر واتساب</div>`}
  ${cl.length?`<b>حدد الكمية لكل لون</b>${cl.map((c,i)=>`<div class="gx-row"><i style="background:${E(c.h)}"></i><span>${E(c.n)}</span><div class="gx-q"><button data-d="${i}" data-s="-1">−</button><b id="gxq${i}">0</b><button data-d="${i}" data-s="1">+</button></div></div>`).join("")}`
- :`<div class="gx-row"><span>الكمية</span><div class="gx-q"><button data-d="-1" data-s="-1">−</button><b id="gxq-1">1</b><button data-d="-1" data-s="1">+</button></div></div>`}</div>
+ :`<div class="gx-row"><span>الكمية</span><div class="gx-q"><button data-d="-1" data-s="-1">−</button><b id="gxq-1">1</b><button data-d="-1" data-s="1">+</button></div></div>`}${descHtml}</div>
  ${sim.length?`<div class="gx-wide"><h3>منتجات مشابهة</h3><div class="gx-sim">${sim.map(s=>`<div data-sim="${E(s.code)}"><div class="im">${s.image?`<img src="${E(s.image)}" loading="lazy">`:catEmo(s.category)}</div><p>${E(s.name)}</p></div>`).join("")}</div></div>`:""}</div>
  <div class="gx-foot"><button class="gx-btn" id="gxAdd">أضف للسلة 🛒</button></div>`;
  pp.classList.add("open");pp.scrollTop=0;document.body.style.overflow="hidden";if(!(history.state&&history.state.gx))history.pushState({gx:1},"");
@@ -2571,6 +2573,155 @@ window.openProduct=function(code){
  pp.querySelector("#gxAdd").onclick=()=>{let n=0;if(cl.length){qty.forEach((q,i)=>{if(q>0){addToCart(code,q,cl[i].n);n+=q}});if(!n){showToast("حدد كمية لون واحد على الأقل","error");return}}else{addToCart(code,one,"");n=one}
   showToast("تمت إضافة "+n+" قطعة للسلة");qty.fill(0);qty.forEach((_,i)=>{const e=pp.querySelector("#gxq"+i);e&&(e.textContent=0)})};
 };
+})();
+</script>
+<script id="gx-blocks-js">
+(()=>{
+const EDIT=/[?&]glcEdit=1/.test(location.search)&&window.parent!==window;
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const PG={home:"الرئيسية",shop:"المتجر",services:"الخدمات",printing:"الطباعة",branches:"الفروع",about:"من نحن"};
+const E=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okU=u=>/^(https?:\/\/|\/|#|tel:|mailto:)/i.test(u||"");
+const img=u=>{u=String(u||"");return typeof fixImg==="function"?fixImg(u):u};
+const hexOk=v=>/^#[0-9a-f]{3,8}$/i.test(v||"");
+const list=()=>{try{const u=(typeof SETTINGS!=="undefined"&&SETTINGS||{}).ui||{};return Array.isArray(u.blocks)?u.blocks.filter(b=>b&&b.id&&PG[b.page]):[]}catch(e){return[]}};
+const bottom=pg=>pg==="home"?($("#gxMore")||($("#featuredGrid")&&$("#featuredGrid").closest("section"))||$("#home")):$("#"+pg);
+const top=pg=>$("#"+(pg==="home"?"home":pg));
+function mk(b){
+ const el=document.createElement("section"),al=["right","center","left"].includes(b.align)?b.align:"right",k=["slide","text","image"].includes(b.kind)?b.kind:"slide";
+ el.className="section gx-blk";el.dataset.bid=b.id;el.dataset.pg=b.page;
+ const btn=b.btn&&okU(b.link)?`<a class="gx-bt" href="${E(b.link)}"${/^https?:/i.test(b.link)?' target="_blank" rel="noopener"':""}>${E(b.btn)}</a>`:"";
+ const t=b.title?`<h2>${E(b.title)}</h2>`:"",x=b.text?`<p>${E(b.text)}</p>`:"";
+ const st=(hexOk(b.bg)?`background-color:${b.bg};`:"")+(hexOk(b.color)?`color:${b.color};`:"");
+ if(k==="image"&&b.img){const im=`<img class="gx-im" src="${E(img(b.img))}" alt="${E(b.title||"")}" loading="lazy">`;
+  el.innerHTML=`<div class="container">${btn&&okU(b.link)?`<a href="${E(b.link)}">${im}</a>`:im}${b.title?`<p class="gx-cap">${E(b.title)}</p>`:""}</div>`}
+ else if(k==="text")el.innerHTML=`<div class="container"><div class="gx-tx" style="text-align:${al}${st?";"+st:""};${al==="center"?"margin-inline:auto":""}">${t}${x}${btn}</div></div>`;
+ else{const bgi=b.img?`background-image:url(&quot;${E(img(b.img))}&quot;);`:"";
+  el.innerHTML=`<div class="container"><div class="gx-slide${b.img?" hasimg":""}" style="${bgi}${st}"><div class="gx-sl-in" style="text-align:${al};${al==="center"?"margin-inline:auto":al==="left"?"margin-inline-start:auto":""}">${t}${x}${btn}</div></div></div>`}
+ if(EDIT)el.insertAdjacentHTML("afterbegin",'<div class="gx-tb"><button type="button" data-op="edit">✏️ تعديل</button><button type="button" data-op="up">⬆️</button><button type="button" data-op="down">⬇️</button><button type="button" data-op="del">🗑️</button></div>');
+ return el}
+let last="";
+function render(){
+ const all=list(),sig=JSON.stringify(all)+EDIT;
+ if(sig===last&&$$(".gx-blk").length===all.length)return;last=sig;
+ $$(".gx-blk,.gx-add").forEach(x=>x.remove());
+ Object.keys(PG).forEach(pg=>{const bt=bottom(pg),tp=top(pg);if(!bt)return;
+  const mine=all.filter(b=>b.page===pg);
+  let ref=bt;mine.filter(b=>b.pos!=="top").forEach(b=>{const el=mk(b);ref.after(el);ref=el});
+  if(EDIT){const a=document.createElement("div");a.className="gx-add";a.innerHTML=`<button type="button" data-op="add" data-pg="${pg}">➕ أضف سلايد في صفحة «${PG[pg]}»</button>`;ref.after(a)}
+  mine.filter(b=>b.pos==="top").forEach(b=>{const el=mk(b);pg==="home"?tp.after(el):tp.before(el)})});
+ window.gxRefresh&&window.gxRefresh()}
+window.gxRenderBlocks=render;
+if(EDIT)["pointerdown","mousedown","touchstart","click"].forEach(n=>document.addEventListener(n,e=>{
+ const b=e.target.closest&&e.target.closest(".gx-tb button,.gx-add button");if(!b)return;
+ e.stopPropagation();e.stopImmediatePropagation();if(n!=="click")return;e.preventDefault();
+ const blk=b.closest(".gx-blk");parent.postMessage({glc:"blockOp",op:b.dataset.op,id:blk?blk.dataset.bid:"",page:b.dataset.pg||(blk&&blk.dataset.pg)||""},"*")},true));
+const oa=window.applySettings;if(typeof oa==="function")window.applySettings=function(){const r=oa.apply(this,arguments);try{render()}catch(e){}return r};
+[300,1000,2200,4500].forEach(ms=>setTimeout(()=>{try{render()}catch(e){}},ms));
+})();
+</script>
+<style id="gx-pages-css">
+.gx-desc{margin-top:18px;padding:14px 16px;border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--paper,#fff)}
+.gx-desc h3{margin:0 0 8px;font-size:15px}.gx-desc p{margin:0;line-height:1.9;font-size:14.5px;color:var(--ink-soft,#4b5563);word-break:break-word}
+.pg-off{display:none!important}
+.gx-blk{position:relative}
+.gx-slide{position:relative;display:flex;align-items:center;min-height:300px;border-radius:22px;overflow:hidden;background:linear-gradient(135deg,var(--v,#6D28D9),#2563eb) center/cover no-repeat;padding:34px 28px;color:#fff}
+.gx-slide.hasimg::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.55),rgba(0,0,0,.12))}
+.gx-sl-in{position:relative;max-width:580px;width:100%}
+.gx-sl-in h2,.gx-tx h2{font-size:30px;margin:0 0 8px;line-height:1.35}.gx-sl-in p,.gx-tx p{margin:0 0 16px;line-height:1.9;font-size:16px;white-space:pre-line}
+.gx-tx{max-width:760px;padding:6px 0}.gx-tx h2{color:var(--ink,#111)}.gx-tx p{color:var(--ink-soft,#4b5563)}
+.gx-bt{display:inline-block;padding:12px 26px;border-radius:999px;background:#fff;color:#111;font-weight:900;text-decoration:none;border:1px solid rgba(0,0,0,.08)}
+.gx-tx .gx-bt{background:var(--v,#6D28D9);color:#fff}
+.gx-im{width:100%;border-radius:20px;display:block}.gx-cap{text-align:center;margin:8px 0 0;font-weight:700;color:var(--ink-soft,#667)}
+.gx-tb{position:absolute;top:10px;inset-inline-start:14px;z-index:5;display:flex;gap:2px;background:#fff;color:#111;border:1px solid #ddd;border-radius:12px;padding:3px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.gx-tb button{border:0;background:none;padding:6px 10px;font:800 13px Cairo,sans-serif;cursor:pointer;border-radius:8px;color:#111}.gx-tb button:hover{background:#f0eafe}
+.gx-add{padding:14px;text-align:center}
+.gx-add button{width:100%;max-width:640px;padding:18px;border:2px dashed #6C2BD9;border-radius:18px;background:#f5f0ff;color:#6C2BD9;font:900 15px Cairo,sans-serif;cursor:pointer}
+.glc-view .gx-tb,.glc-view .gx-add{display:none}
+@media (max-width:640px){.gx-slide{min-height:220px;padding:22px 18px}.gx-sl-in h2,.gx-tx h2{font-size:23px}.gx-sl-in p,.gx-tx p{font-size:14.5px}}
+.gx-pgbar{display:none}
+@keyframes gxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.gx-in{animation:gxIn .28s ease both}
+.gx-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.gx-chips::-webkit-scrollbar{display:none}
+.gx-chip{flex:0 0 auto;min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line,#e5e7eb);background:var(--paper,#fff);color:var(--ink,#111);font:800 13px Cairo,sans-serif;cursor:pointer;white-space:nowrap}
+.gx-chip.on{background:var(--v,#6D28D9);border-color:transparent;color:#fff}
+.gx-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.gx-tiles a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:20px 10px;border-radius:18px;background:var(--paper,#fff);border:1px solid var(--line,#e5e7eb);text-decoration:none;color:var(--ink,#111);text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+.gx-tiles a span{font-size:32px}.gx-tiles a b{font-size:15px;font-weight:900}.gx-tiles a small{font-size:12px;color:var(--ink-soft,#667);font-weight:600}
+@media (max-width:768px){
+ .gx-tiles{grid-template-columns:repeat(2,1fr);gap:10px}
+ .gx-pgbar{display:flex;align-items:center;gap:6px;position:sticky;top:var(--header-h,64px);z-index:800;background:var(--paper,#fff);border-bottom:1px solid var(--line,#e5e7eb);padding:4px 10px;min-height:50px}
+ body[data-page=home] .gx-pgbar{display:none}
+ .gx-pgbar button{width:44px;height:44px;border:0;background:none;font-size:24px;color:var(--ink,#111);border-radius:12px;cursor:pointer}
+ .gx-pgbar b{font-size:17px;font-weight:900}
+ body[data-page]:not([data-page=home]) .section{padding:16px 0 36px}
+ body[data-page]:not([data-page=home]) .section-head{margin-bottom:14px}
+ body[data-page]:not([data-page=home]) .section-title{font-size:22px}
+ .services-grid,.branches-grid,.print-grid{grid-template-columns:1fr!important}
+ .print-card input,.print-card select,.field input,.field select,.field textarea{font-size:16px!important}
+ .btn,.opt-chip{min-height:46px}
+ .hero{padding:26px 0 40px}.hero-visual{display:none}
+}
+</style>
+<script id="gx-pages-js">
+(()=>{
+if(/[?&]glcEdit=1/.test(location.search))return;
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const RT={home:"home",shop:"shop",categories:"shop",services:"services",printing:"printing",print:"printing",branches:"branches",contact:"contact",about:"about"};
+const TITLE={shop:"المنتجات",services:"خدماتنا",printing:"الطباعة أونلاين",branches:"فروعنا",contact:"تواصل معنا",about:"من نحن"};
+const TAGS=[["#home","home"],[".quick3","home"],["#glcStats","home"],["#categories","home"],["#gxFeat","home"],["#gxMore","home"],[".cta-section","home about"],
+ ["#shop","shop"],["#services","services"],["#printing","printing"],["#glcWhy","services about"],["#branches","branches contact"],["#about","about"],["#glcTest","about"],["#glcFaq","about"]];
+const ft=$("#featuredGrid"),fs=ft&&ft.closest("section");if(fs)fs.id="gxFeat";
+if(fs&&!$("#gxMore")){const m=document.createElement("section");m.className="section";m.id="gxMore";m.style.paddingTop="10px";
+ m.innerHTML='<div class="container"><div class="gx-tiles"><a href="#services"><span>✨</span><b>خدماتنا</b><small>كل اللي نقدر نعمله لك</small></a><a href="#printing"><span>🖨️</span><b>الطباعة</b><small>ارفع ملفك أونلاين</small></a><a href="#branches"><span>📍</span><b>فروعنا</b><small>العناوين والمواعيد</small></a><a href="#about"><span>📖</span><b>من نحن</b><small>تعرّف علينا</small></a></div></div>';fs.after(m)}
+const hd=$("#siteHeader");
+if(hd&&!$("#gxPgBar")){const b=document.createElement("div");b.className="gx-pgbar";b.id="gxPgBar";b.innerHTML='<button type="button" id="gxPgBack" aria-label="رجوع">→</button><b id="gxPgTitle"></b>';hd.after(b);
+ $("#gxPgBack").onclick=()=>history.state&&history.state.i>0?history.back():go("home")}
+const sh=$("#shop .container .section-head");
+if(sh&&!$("#gxChips")){const c=document.createElement("div");c.className="gx-chips";c.id="gxChips";sh.after(c);
+ c.onclick=e=>{const b=e.target.closest(".gx-chip");if(b&&window.setCategoryFilter)setCategoryFilter(b.dataset.c)}}
+function chips(){const box=$("#gxChips");if(!box)return;
+ box.innerHTML=$$("#filterCats .filter-opt").map(l=>{const i=l.querySelector("input");return `<button type="button" class="gx-chip${i.checked?" on":""}" data-c="${String(i.value).replace(/"/g,"&quot;")}">${l.textContent.replace(/\s+/g," ").trim()}</button>`}).join("");
+ const on=$(".gx-chip.on",box);on&&on.scrollIntoView&&box.scrollTo({left:on.offsetLeft-box.clientWidth/2,behavior:"auto"})}
+["buildFilterCats","setCategoryFilter"].forEach(n=>{const o=window[n];if(typeof o==="function")window[n]=function(){const r=o.apply(this,arguments);try{chips()}catch(e){}return r}});
+let cur=null;const pos={};
+function pageOf(el){for(const[sel,pg]of TAGS){const t=$(sel);if(t&&(t===el||t.contains(el)))return pg.split(" ")[0]}return null}
+function show(pg){
+ cur=pg;document.body.dataset.page=pg;
+ TAGS.forEach(([sel,pgs])=>{const el=$(sel);if(!el)return;const on=pgs.split(" ").includes(pg),was=el.classList.contains("pg-off");
+  el.classList.toggle("pg-off",!on);if(on&&was){el.classList.add("gx-in");setTimeout(()=>el.classList.remove("gx-in"),350);$$(".reveal,.rv",el).forEach(x=>x.classList.add("visible","in"));el.classList.add("visible","in")}});
+ $$(".gx-blk").forEach(el=>{const on=el.dataset.pg===pg,was=el.classList.contains("pg-off");el.classList.toggle("pg-off",!on);if(on&&was){el.classList.add("gx-in");setTimeout(()=>el.classList.remove("gx-in"),350)}});
+ const t=$("#gxPgTitle");if(t)t.textContent=TITLE[pg]||"";
+ $$(".bnav a").forEach(a=>a.classList.toggle("on",RT[(a.getAttribute("href")||"").slice(1)]===pg));
+ $$("#mainNav a").forEach(a=>a.classList.toggle("active",RT[(a.getAttribute("href")||"").slice(1)]===pg));
+ document.title=(TITLE[pg]?TITLE[pg]+" | ":"")+(window.__gxT||(window.__gxT=document.title.split(" | ").pop()))}
+function go(pg,push=true){
+ if(cur)pos[cur]=window.scrollY;
+ const h="#"+pg;if(push&&location.hash!==h)history.pushState({pg,i:((history.state&&history.state.i)||0)+1},"",h);
+ show(pg);window.scrollTo({top:0,behavior:"instant"})}
+function route(fromPop){
+ const h=location.hash.replace(/^#\/?/,"");
+ if(/^p\//.test(h)){if(!cur)show("shop");return}
+ const pg=RT[h.split("/")[0]]||"home";
+ if(cur===pg&&!fromPop)return;
+ if(cur)pos[cur]=window.scrollY;show(pg);
+ window.scrollTo({top:fromPop&&pos[pg]||0,behavior:"instant"})}
+window.glcGoPage=go;window.gxRefresh=()=>{if(cur)show(cur)};
+document.addEventListener("click",e=>{
+ const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented&&!a.dataset.gotoCat)return;
+ const k=(a.getAttribute("href")||"").slice(1);if(!RT[k])return;
+ e.preventDefault();go(RT[k])},true);
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#catStrip .cat-chip"))go("shop")},true);
+const osi=Element.prototype.scrollIntoView;
+Element.prototype.scrollIntoView=function(o){if(this.closest&&this.closest(".pg-off")){const pg=pageOf(this);if(pg){go(pg);return}}return osi.call(this,o)};
+window.updateActiveNav=function(){$$("#mainNav a").forEach(a=>a.classList.toggle("active",RT[(a.getAttribute("href")||"").slice(1)]===cur))};
+window.addEventListener("popstate",()=>route(true));window.addEventListener("hashchange",()=>route());
+try{history.scrollRestoration="manual"}catch(e){}
+if(!history.state)history.replaceState({pg:RT[location.hash.slice(1).split("/")[0]]||"home",i:0},"");
+route();chips();
+new MutationObserver(()=>{if(cur)show(cur)}).observe(document.body,{childList:true});
+setTimeout(chips,1200);
 })();
 </script>
 
