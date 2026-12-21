@@ -43,5 +43,7 @@
    "name": "الفروع",
    "url": "./#branches"
   }
- ]
+ ],
+ "id": "./",
+ "prefer_related_applications": false
 }

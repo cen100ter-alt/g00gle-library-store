@@ -3049,7 +3049,7 @@ setTimeout(chips,1200);
   [["phone",{inputmode:"tel",autocomplete:"tel"}],["name",{autocomplete:"name"}],["address",{autocomplete:"street-address"}],["area",{autocomplete:"address-level2"}]].forEach(function(a){var i=f.querySelector('[name="'+a[0]+'"]');if(i)for(var k in a[1])i.setAttribute(k,a[1][k])})}
  fields();
  /* 7) تثبيت التطبيق + خدمة العمل بدون نت */
- if("serviceWorker"in navigator&&/^https:|localhost/.test(location.protocol+location.hostname))addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+ if("serviceWorker"in navigator&&/^https:|localhost/.test(location.protocol+location.hostname))addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(e){window.__glcSwErr=String(e&&e.message||e)})});
  var standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
  function brand(){return(typeof SETTINGS!=="undefined"&&SETTINGS&&SETTINGS.theme&&SETTINGS.theme.brand)||"مكتبات جوجل"}
  function banner(html,btn,act){
@@ -3059,13 +3059,21 @@ setTimeout(chips,1200);
   if(btn)bs[0].onclick=function(){act&&act();done()};bs[bs.length-1].onclick=done}
  function recently(){try{var t=+localStorage.getItem("glc_inst")||0;return Date.now()-t<14*864e5}catch(e){return false}}
  var ib=$("glcInstallBtn"),dp=null;
+ function why(){var r=[],ua=navigator.userAgent;
+  if(/FBAN|FBAV|Instagram|WhatsApp|TikTok|Snapchat|; wv\)/i.test(ua))r.push("إنت فاتح الموقع من جوه تطبيق (فيسبوك/واتساب/انستجرام). افتح الرابط في كروم أو سفاري.");
+  if(location.protocol!=="https:"&&location.hostname!=="localhost")r.push("الموقع مش شغال على https.");
+  if(!("serviceWorker"in navigator))r.push("المتصفح ده مش بيدعم تثبيت التطبيقات.");
+  return fetch("manifest.webmanifest",{cache:"no-store"}).then(function(m){if(!m.ok)r.push("ملف manifest.webmanifest مش موجود على الموقع (خطأ "+m.status+"). ارفعه جنب index.html.")}).catch(function(){r.push("ملف manifest.webmanifest مش بيتحمّل.")})
+   .then(function(){return fetch("sw.js",{cache:"no-store"}).then(function(m){if(!m.ok)r.push("ملف sw.js مش موجود على الموقع (خطأ "+m.status+"). ارفعه جنب index.html.")}).catch(function(){})})
+   .then(function(){if(window.__glcSwErr)r.push("ملف sw.js مرفوع بس المتصفح رفض تسجيله: "+window.__glcSwErr)})
+   .then(function(){return r})}
  if(ib&&!standalone){
   ib.classList.add("show");
   ib.onclick=function(){
    if(dp){dp.prompt();if(dp.userChoice)dp.userChoice.then(function(){dp=null});return}
    if(document.querySelector(".glc-inst"))return;
-   var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-   banner(ios?"ثبّت المتجر على موبايلك: اضغط زر المشاركة <b>⬆️</b> ثم «إضافة إلى الشاشة الرئيسية»":"ثبّت المتجر على موبايلك: من قائمة المتصفح <b>⋮</b> اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»")}
+   if(/iphone|ipad|ipod/i.test(navigator.userAgent)){banner("آيفون مش بيسمح بزر تثبيت مباشر. اضغط زر المشاركة <b>⬆️</b> ثم «إضافة إلى الشاشة الرئيسية»");return}
+   why().then(function(r){banner(r.length?r.join("<br>"):"المتصفح لسه ما جهّزش التثبيت. استنى ثواني وجرّب تاني، أو من قائمة المتصفح <b>⋮</b> اختار «تثبيت التطبيق». (لو كنت رفضت التثبيت قبل كده، كروم بيستنى كام يوم قبل ما يعرضه تاني.)")})}
  }
  addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e});
  addEventListener("appinstalled",function(){if(ib)ib.classList.remove("show");var x=document.querySelector(".glc-inst");if(x)x.remove()});
