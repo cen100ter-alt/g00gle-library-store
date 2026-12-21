@@ -1,0 +1,47 @@
+{
+ "name": "مكتبات وسنتر جوجل",
+ "short_name": "مكتبات جوجل",
+ "description": "كل مستلزمات الدراسة والطباعة والخدمات الطلابية في مكان واحد",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#F7F5FF",
+ "theme_color": "#6C2BD9",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "تسوّق",
+   "url": "./#shop"
+  },
+  {
+   "name": "الطباعة",
+   "url": "./#printing"
+  },
+  {
+   "name": "الفروع",
+   "url": "./#branches"
+  }
+ ]
+}
