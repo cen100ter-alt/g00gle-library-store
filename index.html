@@ -699,6 +699,14 @@ a,button,[role=button],.cat-chip,.pc-add,.pc-view,.pc-quick,.icon-btn,summary,la
 #glcInstallBtn{display:none;position:relative}
 @keyframes glcPing{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--lux) 60%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
 @media (max-width:820px){#glcInstallBtn.show{display:inline-flex;align-items:center;justify-content:center;border:1px solid color-mix(in srgb,var(--lux) 60%,transparent);animation:glcPing 2.2s ease-out 3}}
+@media (max-width:480px){
+ .header-inner{gap:8px}
+ .header-actions{gap:6px;flex-shrink:0}
+ .header-actions .icon-btn{width:40px;height:40px;border-radius:12px;font-size:17px}
+ .brand{gap:8px;min-width:0;flex-shrink:1}
+ .brand-logo{width:38px;height:38px}
+ .brand-text{min-width:0}.brand-text b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 /* بانر تثبيت التطبيق */
 .glc-inst{position:fixed;inset-inline:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:96;display:none;align-items:center;gap:12px;padding:12px 14px;background:var(--paper);color:var(--ink);border:1px solid color-mix(in srgb,var(--lux) 55%,var(--line));border-radius:var(--r-lg);box-shadow:0 18px 50px rgba(var(--violet-rgb),.28);animation:glcRise .5s var(--ease-lux)}
 .glc-inst.show{display:flex}
@@ -3059,13 +3067,21 @@ setTimeout(chips,1200);
   if(btn)bs[0].onclick=function(){act&&act();done()};bs[bs.length-1].onclick=done}
  function recently(){try{var t=+localStorage.getItem("glc_inst")||0;return Date.now()-t<14*864e5}catch(e){return false}}
  var ib=$("glcInstallBtn"),dp=null;
- function why(){var r=[],ua=navigator.userAgent;
-  if(/FBAN|FBAV|Instagram|WhatsApp|TikTok|Snapchat|; wv\)/i.test(ua))r.push("إنت فاتح الموقع من جوه تطبيق (فيسبوك/واتساب/انستجرام). افتح الرابط في كروم أو سفاري.");
+ function why(){var r=[],ua=navigator.userAgent,chk=function(u,f){return fetch(u,{cache:"no-store"}).then(f).catch(function(){r.push("ملف "+u+" مش بيتحمّل.")})};
+  var br=/SamsungBrowser/i.test(ua)?"سامسونج":/OPR\//i.test(ua)?"أوبرا":/EdgA/i.test(ua)?"إيدج":/Firefox/i.test(ua)?"فايرفوكس":/Chrome\//i.test(ua)?"":"غير معروف";
+  if(/FBAN|FBAV|Instagram|WhatsApp|TikTok|Snapchat|; wv\)/i.test(ua))r.push("إنت فاتح الموقع من جوه تطبيق (فيسبوك/واتساب/انستجرام). افتح الرابط في كروم.");
+  else if(br)r.push("المتصفح ده ("+br+") ممكن ما يعرضش التثبيت المباشر. جرّب تفتح الموقع في كروم.");
   if(location.protocol!=="https:"&&location.hostname!=="localhost")r.push("الموقع مش شغال على https.");
-  if(!("serviceWorker"in navigator))r.push("المتصفح ده مش بيدعم تثبيت التطبيقات.");
-  return fetch("manifest.webmanifest",{cache:"no-store"}).then(function(m){if(!m.ok)r.push("ملف manifest.webmanifest مش موجود على الموقع (خطأ "+m.status+"). ارفعه جنب index.html.")}).catch(function(){r.push("ملف manifest.webmanifest مش بيتحمّل.")})
-   .then(function(){return fetch("sw.js",{cache:"no-store"}).then(function(m){if(!m.ok)r.push("ملف sw.js مش موجود على الموقع (خطأ "+m.status+"). ارفعه جنب index.html.")}).catch(function(){})})
-   .then(function(){if(window.__glcSwErr)r.push("ملف sw.js مرفوع بس المتصفح رفض تسجيله: "+window.__glcSwErr)})
+  return chk("manifest.webmanifest",function(m){
+    if(!m.ok){r.push("ملف manifest.webmanifest مش موجود (خطأ "+m.status+"). ارفعه جنب index.html.");return}
+    return m.text().then(function(t){var j;try{j=JSON.parse(t)}catch(e){r.push("ملف manifest.webmanifest بيرجّع صفحة تانية بدل ملف التطبيق (غالباً إعدادات rewrites في Vercel). لازم الملف يتقدّم كما هو.");return}
+     if(!j.icons||!j.icons.length)r.push("ملف manifest.webmanifest مفيهوش أيقونات.")})})
+   .then(function(){return chk("sw.js",function(m){
+    if(!m.ok){r.push("ملف sw.js مش موجود (خطأ "+m.status+"). ارفعه جنب index.html.");return}
+    return m.text().then(function(t){if(/^\s*</.test(t))r.push("ملف sw.js بيرجّع صفحة HTML بدل كود JavaScript (غالباً إعدادات rewrites في Vercel).")})})})
+   .then(function(){return chk("icon-512.png",function(m){if(!m.ok)r.push("ملف icon-512.png مش موجود (خطأ "+m.status+").")})})
+   .then(function(){return chk("icon-192.png",function(m){if(!m.ok)r.push("ملف icon-192.png مش موجود (خطأ "+m.status+").")})})
+   .then(function(){if(window.__glcSwErr)r.push("المتصفح رفض تسجيل sw.js: "+window.__glcSwErr)})
    .then(function(){return r})}
  if(ib&&!standalone){
   ib.classList.add("show");
@@ -3073,7 +3089,7 @@ setTimeout(chips,1200);
    if(dp){dp.prompt();if(dp.userChoice)dp.userChoice.then(function(){dp=null});return}
    if(document.querySelector(".glc-inst"))return;
    if(/iphone|ipad|ipod/i.test(navigator.userAgent)){banner("آيفون مش بيسمح بزر تثبيت مباشر. اضغط زر المشاركة <b>⬆️</b> ثم «إضافة إلى الشاشة الرئيسية»");return}
-   why().then(function(r){banner(r.length?r.join("<br>"):"المتصفح لسه ما جهّزش التثبيت. استنى ثواني وجرّب تاني، أو من قائمة المتصفح <b>⋮</b> اختار «تثبيت التطبيق». (لو كنت رفضت التثبيت قبل كده، كروم بيستنى كام يوم قبل ما يعرضه تاني.)")})}
+   why().then(function(r){banner(r.length?r.join("<br>"):"الملفات سليمة بس المتصفح لسه ما جهّزش التثبيت. اقفل الصفحة تماماً وافتحها تاني (أول زيارة بعد رفع الملفات بتحتاج كده)، أو من قائمة المتصفح <b>⋮</b> اختار «تثبيت التطبيق».")})}
  }
  addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e});
  addEventListener("appinstalled",function(){if(ib)ib.classList.remove("show");var x=document.querySelector(".glc-inst");if(x)x.remove()});
