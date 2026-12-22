@@ -771,6 +771,31 @@ h1,h2,h3,.section-title,.hero h1,.brand-text b{font-family:var(--font-display,in
 @media (max-width:820px){.gx-cards{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:520px){.gx-cards{grid-template-columns:1fr}.gx-btns .gx-bt{flex:1 1 100%}}
 </style>
+<style id="glc-settings-css">
+/* ===== إعدادات العميل: وضع داكن + عملة + حساب ===== */
+.glc-mset{display:none}
+#glcSetBtn{display:none}
+@media (min-width:1025px){#glcSetBtn{display:inline-flex}}
+@media (max-width:1024px){.glc-mset{display:block;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}}
+.glc-mset,.glc-spop{font-family:inherit}
+.nav .gm-row,.nav .gm-row>span:first-child{color:var(--ink)}
+.nav .gm-row{min-height:50px;display:flex;align-items:center}
+.nav .gm-row{justify-content:space-between}
+.nav .gm-row::after{display:none}
+.gm-h{font-size:12.5px;font-weight:900;color:var(--ink-soft);margin:0 4px 8px;letter-spacing:0}
+.gm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;padding:10px 14px;margin:0 0 6px;border:1px solid var(--line);border-radius:var(--r-md,14px);background:var(--paper);color:var(--ink);font-family:inherit;font-size:14.5px;font-weight:800;text-align:start;cursor:pointer;text-decoration:none}
+.gm-row em{font-style:normal;color:var(--ink-soft);font-weight:700}
+.gm-row select{flex:0 0 auto;max-width:160px;min-height:38px;border:1px solid var(--line);border-radius:10px;background:var(--off-white);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:700;padding:0 8px}
+.gm-sw{position:relative;flex:0 0 auto;width:50px;height:30px}
+.gm-sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:2}
+.gm-sw i{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .2s}
+.gm-sw i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:inset-inline-start .2s}
+.gm-sw input:checked+i{background:var(--violet)}
+.gm-sw input:checked+i::after{inset-inline-start:23px}
+.gm-note{display:block;margin:2px 4px 6px;font-size:11.5px;line-height:1.6;color:var(--ink-soft)}
+.glc-spop{position:fixed;top:calc(var(--header-h,74px) + 6px);inset-inline-end:16px;width:310px;max-height:calc(100dvh - 100px);overflow:auto;z-index:1200;display:none;padding:14px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg,18px);box-shadow:0 24px 60px rgba(0,0,0,.28)}
+.glc-spop.open{display:block}
+</style>
 </head>
 <body>
 
@@ -2339,6 +2364,7 @@ addEventListener("message",e=>{
   if(t.mode==="dark")document.body.classList.add("dark");
  }catch(x){console.warn(x)}
 });
+window.glcApplyDark=function(){let p=null;try{p=localStorage.getItem("glc_dark")}catch(e){}document.body.classList.toggle("dark",p==="1"?true:p==="0"?false:!!window.__glcSiteDark)};
 const FONTS={cairo:"Cairo",tajawal:"Tajawal",almarai:"Almarai",readex:"Readex Pro",elmessiri:"El Messiri",alexandria:"Alexandria",plex:"IBM Plex Sans Arabic",kufi:"Noto Kufi Arabic",rubik:"Rubik",changa:"Changa",mada:"Mada",baloo:"Baloo Bhaijaan 2"};
 const FW={cairo:"400;600;700;900",tajawal:"400;500;700;800",almarai:"400;700;800",readex:"400;600;700",elmessiri:"400;600;700",alexandria:"400;600;700;800",plex:"400;500;600;700",kufi:"400;600;700;800",rubik:"400;600;700;800",changa:"400;600;700;800",mada:"400;600;700;900",baloo:"400;600;700;800"};
 function applyTheme(st){
@@ -2357,13 +2383,8 @@ function applyTheme(st){
   r.setProperty("--grad-main",`linear-gradient(135deg,${t.primary} 0%,${t.accent||t.primary} 100%)`);
  }
  if(t.radius){const k={sharp:[4,6,8,12],soft:[10,16,24,32],round:[16,24,32,44]}[t.radius];if(k){["--r-sm","--r-md","--r-lg","--r-xl"].forEach((n,i)=>r.setProperty(n,k[i]+"px"))}}
- /* الوضع: فاتح / داكن / تلقائي (حسب جهاز الزائر) */
- {const mq=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)"),pd=!!(P&&P.dark);
-  if(t.mode==="auto"&&mq){
-   document.body.classList.toggle("dark",mq.matches||pd);
-   if(!window.__glcMq){window.__glcMq=1;mq.addEventListener&&mq.addEventListener("change",()=>{const x=(window.SETTINGS||{}).theme||{};if(x.mode==="auto")document.body.classList.toggle("dark",mq.matches||!!(PRESETS[x.preset]||{}).dark)})}
-  }else if(t.mode==="dark")document.body.classList.add("dark");
- }
+ /* الوضع: بيتحدد من إعدادات الموقع، والعميل يقدر يغيّره بنفسه. مفيش تبعية لإعدادات الجهاز */
+ {const pd=!!(P&&P.dark);window.__glcSiteDark=t.mode==="dark"||pd;window.glcApplyDark&&window.glcApplyDark()}
  const f=FONTS[t.font];
  if(f&&f!=="Cairo"){
   if(!document.getElementById("glcFont")){const l=document.createElement("link");l.id="glcFont";l.rel="stylesheet";document.head.appendChild(l)}
@@ -3157,7 +3178,7 @@ setTimeout(chips,1200);
  addEventListener("appinstalled",function(){var x=$("glcInstall");if(x)x.remove()});
  var nav=$("mainNav");
  if(nav&&!standalone&&!$("glcInstall")){
-  var li=document.createElement("a");li.href="#";li.id="glcInstall";li.className="glc-install";li.textContent="📲 ثبّت المتجر على موبايلك";nav.appendChild(li);
+  var li={};
   var sh=document.createElement("div");sh.className="glc-isheet";sh.id="glcISheet";
   sh.innerHTML='<div class="glc-isbox" role="dialog" aria-modal="true"><h3>📲 ثبّت المتجر على موبايلك</h3><p class="glc-isbr"></p><ol class="glc-isol"></ol><small>أسماء الخيارات ممكن تختلف شوية حسب نسخة المتصفح.</small><button type="button" class="btn btn-primary">تمام</button></div>';
   document.body.appendChild(sh);
@@ -3169,7 +3190,7 @@ setTimeout(chips,1200);
    if(/Firefox/i.test(ua))return["فايرفوكس",["اضغط ⋮ فوق","اختار «تثبيت» أو «إضافة إلى الشاشة الرئيسية»","اضغط «إضافة»"]];
    if(/OPR\//i.test(ua))return["أوبرا",["اضغط القايمة (⋮ أو ☰)","اختار «الشاشة الرئيسية» أو «إضافة إلى»","أكّد الإضافة"]];
    return["متصفحك",["افتح قايمة المتصفح (⋮ أو ☰ أو ⋯)","دوّر على «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»","أكّد الإضافة"]]};
-  li.onclick=function(e){e.preventDefault();nav.classList.remove("open");
+  window.glcDoInstall=function(){nav.classList.remove("open");
    if(dp){dp.prompt();if(dp.userChoice)dp.userChoice.then(function(){dp=null});return}
    var r=info();sh.querySelector(".glc-isbr").textContent="المتصفح: "+r[0];
    sh.querySelector("ol").innerHTML=r[1].map(function(s){return"<li>"+s+"</li>"}).join("");sh.classList.add("open")};
@@ -3239,5 +3260,62 @@ html body .hero .floating-card{display:none}
 }
 @media (prefers-reduced-motion:reduce){html body .hero .hero-main-art,html body .hero .hero-visual::after{animation:none!important}}
 </style>
+<script id="glc-settings-js">
+(function(){try{
+ if(/glcEdit=1/.test(location.search))return;
+ var $=function(i){return document.getElementById(i)};
+ var CUR={EGP:["جنيه مصري","ج.م",1,2],SAR:["ريال سعودي","ر.س",.075,2],AED:["درهم إماراتي","د.إ",.0735,2],KWD:["دينار كويتي","د.ك",.0061,3],USD:["دولار أمريكي","$",.02,2],EUR:["يورو","€",.0185,2]};
+ var cur="EGP";try{var c0=localStorage.getItem("glc_cur");if(CUR[c0])cur=c0}catch(e){}
+ var isDark=function(){return document.body.classList.contains("dark")};
+ /* أسعار الصرف: تقريبية، وبتتحدّث من الإنترنت لو متاحة (كل ١٢ ساعة) */
+ function loadFx(){try{var c=JSON.parse(localStorage.getItem("glc_fx")||"null");if(c&&c.r){for(var k in c.r)if(CUR[k]&&c.r[k]>0)CUR[k][2]=c.r[k];if(Date.now()-c.t<432e5)return}}catch(e){}
+  try{fetch("https://open.er-api.com/v6/latest/EGP").then(function(r){return r.json()}).then(function(j){if(!j||!j.rates)return;var r={};["SAR","AED","KWD","USD","EUR"].forEach(function(k){if(+j.rates[k]>0){CUR[k][2]=+j.rates[k];r[k]=+j.rates[k]}});try{localStorage.setItem("glc_fx",JSON.stringify({t:Date.now(),r:r}))}catch(e){}applyFx(true)}).catch(function(){})}catch(e){}}
+ /* عرض الأسعار بالعملة المختارة: للعرض بس، والطلب والدفع بالجنيه */
+ var PRICE=".pc-price,.modal-price,.gx-pr";
+ function applyFx(force){var c=CUR[cur];document.querySelectorAll(PRICE).forEach(function(el){
+   if(!el.dataset.egp){var m=el.textContent.match(/([\d][\d.,]*)\s*ج\.?\s*م/);if(!m)return;el.dataset.egp=parseFloat(m[1].replace(/,/g,""));el.dataset.orig=el.textContent}
+   if(!force&&el.dataset.fx===cur)return;el.dataset.fx=cur;
+   el.textContent=cur==="EGP"?el.dataset.orig:(+el.dataset.egp*c[2]).toFixed(c[3])+" "+c[1]})}
+ var tm;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(applyFx,120)}).observe(document.body,{childList:true,subtree:true});
+ /* لوحة الإعدادات (نفس الشكل في القايمة وفي الكمبيوتر) */
+ function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+ function block(){var d=document.createElement("div");d.className="glc-mset-in";
+  d.innerHTML='<div class="gm-h">⚙️ الإعدادات</div>'+
+   '<label class="gm-row"><span>🌙 الوضع الداكن</span><span class="gm-sw"><input type="checkbox" class="gm-dark" aria-label="الوضع الداكن"><i></i></span></label>'+
+   '<label class="gm-row"><span>💱 العملة</span><select class="gm-cur" aria-label="العملة">'+Object.keys(CUR).map(function(k){return'<option value="'+k+'">'+esc(CUR[k][0])+'</option>'}).join("")+'</select></label>'+
+   '<small class="gm-note"></small>'+
+   '<button type="button" class="gm-row" data-gm="acct"><span>👤 حسابي</span><em>←</em></button>'+
+   '<button type="button" class="gm-row" data-gm="track"><span>🔎 تتبّع طلبي</span><em>←</em></button>'+
+   '<a class="gm-row" data-gm="wa" target="_blank" rel="noopener" href="#"><span>💬 تواصل واتساب</span><em>←</em></a>'+
+   '<button type="button" class="gm-row" data-gm="install" hidden><span>📲 ثبّت المتجر على موبايلك</span><em>←</em></button>';
+  d.querySelector(".gm-dark").onchange=function(){try{localStorage.setItem("glc_dark",this.checked?"1":"0")}catch(e){}window.glcApplyDark&&window.glcApplyDark();sync()};
+  d.querySelector(".gm-cur").onchange=function(){cur=this.value;try{localStorage.setItem("glc_cur",cur)}catch(e){}applyFx();sync()};
+  d.addEventListener("click",function(e){var b=e.target.closest("[data-gm]");if(!b)return;var k=b.dataset.gm;
+   if(k==="wa"){var w=document.querySelector(".wa-float");if(w&&w.href)b.href=w.href;else e.preventDefault();return}
+   closeAll();
+   if(k==="acct"){var a=$("gxAccBtn");a&&a.click()}else if(k==="track"){typeof glcTrack==="function"&&glcTrack()}else if(k==="install"){window.glcDoInstall&&window.glcDoInstall()}});
+  return d}
+ function sync(){document.querySelectorAll(".gm-dark").forEach(function(x){x.checked=isDark()});
+  document.querySelectorAll(".gm-cur").forEach(function(x){x.value=cur});
+  document.querySelectorAll(".gm-note").forEach(function(n){n.textContent=cur==="EGP"?"":"الأسعار بالعملات الأخرى تقريبية وللعرض بس. الطلب والدفع بالجنيه المصري."});
+  document.querySelectorAll('[data-gm="install"]').forEach(function(b){b.hidden=!window.glcDoInstall});
+  document.querySelectorAll('[data-gm="wa"]').forEach(function(b){b.hidden=!document.querySelector(".wa-float")})}
+ function closeAll(){var n=$("mainNav");n&&n.classList.remove("open");var p=$("glcSetPop");p&&p.classList.remove("open")}
+ /* في قايمة الموبايل (☰): الأقسام + الإعدادات */
+ var LINKS=[["الرئيسية","#home"],["المنتجات","#shop"],["الطباعة","#printing"],["الخدمات","#services"],["الفروع","#branches"],["من نحن","#about"]];
+ function mount(){var nav=$("mainNav");if(!nav)return;
+  if(!nav.querySelector(".glc-mset")){
+   if(!nav.querySelector("a"))nav.insertAdjacentHTML("afterbegin",LINKS.map(function(l){return'<a href="'+l[1]+'">'+l[0]+'</a>'}).join(""));
+   var w=document.createElement("div");w.className="glc-mset";w.appendChild(block());nav.appendChild(w);sync()}}
+ mount();var nv=$("mainNav");if(nv)new MutationObserver(function(){mount()}).observe(nv,{childList:true});
+ /* في الكمبيوتر: زر ⚙️ في الهيدر */
+ var ha=document.querySelector(".header-actions");
+ if(ha&&!$("glcSetBtn")){var b=document.createElement("button");b.type="button";b.className="icon-btn";b.id="glcSetBtn";b.title="الإعدادات";b.setAttribute("aria-label","الإعدادات");b.textContent="⚙️";ha.insertBefore(b,ha.firstChild);
+  var pop=document.createElement("div");pop.className="glc-spop";pop.id="glcSetPop";pop.appendChild(block());document.body.appendChild(pop);
+  b.onclick=function(e){e.stopPropagation();pop.classList.toggle("open");sync()};
+  document.addEventListener("click",function(e){if(pop.classList.contains("open")&&!e.target.closest("#glcSetPop,#glcSetBtn"))pop.classList.remove("open")})}
+ sync();loadFx();applyFx();setTimeout(sync,1500);
+}catch(e){console.warn("glc-settings",e)}})();
+</script>
 </body>
 </html>
