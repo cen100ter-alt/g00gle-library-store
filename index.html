@@ -3029,7 +3029,7 @@ setTimeout(chips,1200);
 </script>
 <script id="glc-settings-js">
 (function(){try{
- if(/glcEdit=1/.test(location.search))return;
+ 
  var $=function(i){return document.getElementById(i)};
  var CUR={EGP:["جنيه مصري","ج.م",1,2],SAR:["ريال سعودي","ر.س",.075,2],AED:["درهم إماراتي","د.إ",.0735,2],KWD:["دينار كويتي","د.ك",.0061,3],USD:["دولار أمريكي","$",.02,2],EUR:["يورو","€",.0185,2]};
  var cur="EGP";try{var c0=localStorage.getItem("glc_cur");if(CUR[c0])cur=c0}catch(e){}
@@ -3329,7 +3329,7 @@ const svg=n=>`<svg class="mki" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</s
 const RE=/(?:[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FA]\uFE0F?)/gu;
 /* الإيموجي -> أيقونات خطية (ما عدا اللي صاحب المتجر مخصّص له صورة) */
 function icons(root){
- if(!root||EDIT)return;
+ if(!root)return;
  const keep=((((typeof SETTINGS!=="undefined"&&SETTINGS)||{}).ui||{}).emo||[]).map(x=>x.from);
  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];
  let n=root.nodeType===3?root:w.nextNode();
