@@ -476,11 +476,13 @@ img{max-width:100%}
 }
 </style>
 <style>html.glc-boot body{visibility:hidden}
+html:not(.glc-boot) body{animation:glcIn .25s ease}
+@keyframes glcIn{from{opacity:0}}
 html.glc-boot::before{content:"";position:fixed;inset:0;--c:linear-gradient(#8883,#8883);background:var(--c) 0 0/100% 64px,var(--c) 50% 90px/92% 190px,var(--c) 6% 305px/42% 170px,var(--c) 94% 305px/42% 170px,var(--c) 6% 495px/42% 170px,var(--c) 94% 495px/42% 170px;background-repeat:no-repeat;animation:glcPulse 1s ease-in-out infinite alternate}
 @keyframes glcPulse{to{opacity:.45}}</style>
 <script>document.documentElement.classList.add("glc-boot");window.glcReveal=()=>document.documentElement.classList.remove("glc-boot");
-try{window.glcFast=!/[?&]glcEdit=1/.test(location.search)&&!!localStorage.getItem("glc_settings")&&!!localStorage.getItem("glc_live_products")}catch(e){}
-setTimeout(glcReveal,window.glcFast?1500:5000);</script>
+setTimeout(glcReveal,8000); /* احتياطي لو السيرفر اتأخر */
+</script>
 <style>#waCheckoutBtn{display:none!important}</style>
 <style>.pxbar{display:inline-block;width:70px;height:7px;background:#ddd;border-radius:4px;vertical-align:middle;overflow:hidden;position:relative}.pxbar i{position:absolute;top:0;bottom:0;width:35%;background:#6D28D9;border-radius:4px;animation:pxm 1s infinite ease-in-out}@keyframes pxm{0%{inset-inline-start:-35%}100%{inset-inline-start:100%}}</style>
 <style>#trackBtn{width:auto;padding:0 12px;gap:4px;display:inline-flex;align-items:center}.trk-t{font-size:12.5px;font-weight:800}@media (max-width:768px){#trackBtn{display:none}}</style>
@@ -1175,7 +1177,7 @@ try{
 }catch(e){}
 
 let SETTINGS = null;
-try{ SETTINGS = JSON.parse(localStorage.getItem("glc_settings")||"null"); if(SETTINGS && !window.glcFast) delete SETTINGS.ui; }catch(e){}
+try{ SETTINGS = JSON.parse(localStorage.getItem("glc_settings")||"null"); if(SETTINGS){ window.glcCachedUI = SETTINGS.ui; delete SETTINGS.ui; } }catch(e){}
 
 /* ==================== STATE ==================== */
 const state = {
@@ -1916,16 +1918,14 @@ async function loadSettings(){
       const res = await fetch(CONFIG.googleScriptUrl + "?action=getSettings&t=" + Date.now()).then(r=>r.json());
       const s = res && res.ok && res.settings;
       if(s && typeof s === "object" && !Array.isArray(s) && Object.keys(s).some(k => k !== "_v")){
-        const changed = window.glcFast && JSON.stringify((SETTINGS||{}).ui||null) !== JSON.stringify(s.ui||null);
-        let saved = false;
-        try{ localStorage.setItem("glc_settings", JSON.stringify(s)); saved = true; }catch(e){}
-        if(changed && saved && window.scrollY < 50){ location.reload(); return; }
+        try{ localStorage.setItem("glc_settings", JSON.stringify(s)); }catch(e){}
         applySettings(s);
         return;
       }
       if(res && res.ok) return;        // الرد سليم بس الإعدادات فاضية: سيب اللي معروض (الكاش) زي ما هو
     }catch(e){
       if(attempt) console.warn("تعذّر تحميل إعدادات الموقع — هيفضل المعروض من آخر نسخة محفوظة", e);
+      if(attempt && window.glcCachedUI && SETTINGS){ SETTINGS.ui = window.glcCachedUI; applySettings(SETTINGS); }
       else await new Promise(r=>setTimeout(r,1200));
     }
   }
@@ -2074,7 +2074,7 @@ function init(){
 
   // Load live data from server
   /* زائر قديم: يشوف آخر نسخة محفوظة فورًا. زائر جديد: هيكل تحميل لحد ما البيانات توصل */
-  if(window.glcFast) setTimeout(glcReveal,50);
+  /* الصفحة بتظهر مرة واحدة بعد ما أحدث بيانات توصل */
   Promise.all([loadCategories(), loadLiveProducts(), loadSettings()]).finally(()=>setTimeout(glcReveal,700));
 
   $("#year").textContent = new Date().getFullYear();
