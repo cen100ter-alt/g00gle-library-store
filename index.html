@@ -1955,7 +1955,7 @@ function bindEvents(){
     const add   = e.target.closest("[data-add]");
     const view  = e.target.closest("[data-view]");
     const quick = e.target.closest("[data-quick]");
-    const chip  = e.target.closest(".cat-chip");
+    const chip  = e.target.closest(".cat-chip[data-cat]");
     if(add)        { addToCart(add.dataset.add); }
     else if(view)  { openProduct(view.dataset.view); }
     else if(quick) { openProduct(quick.dataset.quick); }
