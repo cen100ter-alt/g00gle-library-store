@@ -1161,6 +1161,7 @@ function mapProduct(p){
     name: p.name,
     price: String(p.price||"").trim(),
     category: p.category || "uncategorized",
+    grade: String(p.grade||""),
     image: fixImg(p.image) || null,
     available: p.available || "yes",
     createdAt: p.createdAt || "",
@@ -3444,6 +3445,62 @@ const footer=()=>{const f=(i,fn)=>{const e=document.getElementById(i);if(e&&!e.c
 build();footer();icons(document.body);
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(icons))).observe(document.body,{childList:true,subtree:true});
 }catch(e){console.warn("mk",e)}})();
+</script>
+<style>
+#gradeBar{margin-bottom:14px}
+#gradeBar .gr-row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}
+#gradeBar .cat-chip{padding:9px 16px;cursor:pointer;font-family:inherit}
+</style>
+<script>
+/* فلتر الصفوف الدراسية لقسم الكتب */
+(()=>{
+const ST=[["base","تأسيس"],["kg","رياض أطفال"],["p","ابتدائي",6],["m","إعدادي",3],["s","ثانوي",3]];
+const NUM=["الأول","الثاني","الثالث","الرابع","الخامس","السادس"];
+let sel="";
+const has=(p,g)=>String(p.grade||"").split(",").some(x=>x===g||(g.length===1&&x[0]===g));
+const books=()=>PRODUCTS.filter(p=>p.category==="books");
+const count=g=>books().filter(p=>has(p,g)).length;
+
+const baseList=getFilteredProducts;
+getFilteredProducts=()=>{const l=baseList();return state.category==="books"&&sel?l.filter(p=>has(p,sel)):l};
+
+const chip=(g,label,n)=>`<button type="button" class="cat-chip${sel===g?" active":""}" data-g="${g}" aria-pressed="${sel===g}">${label} (${n})</button>`;
+function bar(){
+  const grid=document.getElementById("shopGrid");
+  let el=document.getElementById("gradeBar");
+  if(!el){
+    el=document.createElement("div");el.id="gradeBar";grid.before(el);
+    el.addEventListener("click",e=>{
+      const b=e.target.closest("[data-g]");if(!b)return;
+      sel=b.dataset.g;state.page=1;
+      history.replaceState(history.state,"",sel?"#shop/"+sel:"#shop");
+      renderShop();
+    });
+  }
+  const stages=ST.filter(s=>count(s[0]));
+  el.hidden=state.category!=="books"||!stages.length;
+  if(el.hidden){el.innerHTML="";return}
+  let html=`<div class="gr-row">${chip("","كل الكتب",books().length)}${stages.map(([g,l])=>
+    chip(g,l,count(g)).replace('class="cat-chip',sel[0]===g&&sel!=="base"?'class="cat-chip active':'class="cat-chip')).join("")}</div>`;
+  const st=stages.find(s=>s[2]&&sel[0]===s[0]&&sel!=="base");
+  if(st){
+    html+=`<div class="gr-row">${NUM.slice(0,st[2]).map((n,i)=>{const g=st[0]+(i+1),c=count(g);return c?chip(g,`الصف ${n} ال${st[1]}`,c):""}).join("")}</div>`;
+  }
+  el.innerHTML=html;
+}
+const baseRender=renderShop;
+renderShop=()=>{if(state.category!=="books"&&books().length)sel="";baseRender();bar()};
+
+/* لينك مباشر لصف معين: index.html#shop/p1 */
+function fromLink(){
+  const m=location.hash.match(/^#shop\/(base|kg|[pms][1-6]?)$/);
+  if(!m)return;
+  sel=m[1];state.category="books";state.page=1;
+  buildCatStrip();buildFilterCats();renderShop();
+}
+addEventListener("load",fromLink);
+addEventListener("hashchange",fromLink);
+})();
 </script>
 </body>
 </html>
