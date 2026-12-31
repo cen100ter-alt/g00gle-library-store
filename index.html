@@ -625,7 +625,7 @@ h1,h2,h3,.section-title,.hero h1,.brand-text b{font-family:var(--font-display,in
 .glc-spop{position:fixed;top:calc(var(--header-h,74px) + 6px);inset-inline-end:16px;width:310px;max-height:calc(100dvh - 100px);overflow:auto;z-index:1200;display:none;padding:14px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg,18px);box-shadow:0 24px 60px rgba(0,0,0,.28)}
 .glc-spop.open{display:block}
 </style>
-<style>.glc-old{font-size:.75em;font-weight:600;opacity:.55;margin-inline-start:8px;text-decoration:line-through}</style>
+<style>html body .glc-old{display:inline-block;font-size:.72em;font-weight:600;color:#8a8f98;margin-inline-start:8px;text-decoration:line-through!important;text-decoration-thickness:1.5px}</style>
 <style>.mk-slide.vid{aspect-ratio:3/1;min-height:220px}.mk-slide.vid .mk-bg::after{display:none}.mk-slide.vid .mk-bg iframe,.mk-slide.vid .mk-bg video{width:100%;height:100%;border:0;object-fit:cover}.mk-slide.vid .mk-txt{position:relative;pointer-events:none}.mk-slide.vid .mk-txt a{pointer-events:auto}</style>
 </head>
 <body>
@@ -3043,10 +3043,12 @@ setTimeout(chips,1200);
   try{fetch("https://open.er-api.com/v6/latest/EGP").then(function(r){return r.json()}).then(function(j){if(!j||!j.rates)return;var r={};["SAR","AED","KWD","USD","EUR"].forEach(function(k){if(+j.rates[k]>0){CUR[k][2]=+j.rates[k];r[k]=+j.rates[k]}});try{localStorage.setItem("glc_fx",JSON.stringify({t:Date.now(),r:r}))}catch(e){}applyFx(true)}).catch(function(){})}catch(e){}}
  /* عرض الأسعار بالعملة المختارة: للعرض بس، والطلب والدفع بالجنيه */
  var PRICE=".pc-price,.modal-price,.gx-pr";
- function applyFx(force){var c=CUR[cur];document.querySelectorAll(PRICE).forEach(function(el){
-   if(!el.dataset.egp){var m=el.textContent.match(/([\d][\d.,]*)\s*ج\.?\s*م/);if(!m)return;el.dataset.egp=parseFloat(m[1].replace(/,/g,""));el.dataset.orig=el.textContent}
-   if(!force&&el.dataset.fx===cur)return;el.dataset.fx=cur;
-   el.textContent=cur==="EGP"?el.dataset.orig:(+el.dataset.egp*c[2]).toFixed(c[3])+" "+c[1]})}
+ function applyFx(){var c=CUR[cur];document.querySelectorAll(PRICE).forEach(function(el){
+   var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n;
+   while((n=w.nextNode())){   /* بنغيّر النص بس عشان السعر القديم المشطوب يفضل زي ما هو */
+    if(n.glcOrig===undefined){var m=n.nodeValue.match(/([\d][\d.,]*)(\s*)ج\.?\s*م/);if(!m)continue;n.glcOrig=n.nodeValue;n.glcEgp=parseFloat(m[1].replace(/,/g,""))}
+    var v=cur==="EGP"?n.glcOrig:(n.glcEgp*c[2]).toFixed(c[3])+" "+c[1]+" ";
+    if(n.nodeValue!==v)n.nodeValue=v}})}
  var tm;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(applyFx,120)}).observe(document.body,{childList:true,subtree:true});
  /* لوحة الإعدادات (نفس الشكل في القايمة وفي الكمبيوتر) */
  function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
