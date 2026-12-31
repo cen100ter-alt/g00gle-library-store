@@ -625,6 +625,8 @@ h1,h2,h3,.section-title,.hero h1,.brand-text b{font-family:var(--font-display,in
 .glc-spop{position:fixed;top:calc(var(--header-h,74px) + 6px);inset-inline-end:16px;width:310px;max-height:calc(100dvh - 100px);overflow:auto;z-index:1200;display:none;padding:14px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg,18px);box-shadow:0 24px 60px rgba(0,0,0,.28)}
 .glc-spop.open{display:block}
 </style>
+<style>.glc-old{font-size:.75em;font-weight:600;opacity:.55;margin-inline-start:8px;text-decoration:line-through}</style>
+<style>.mk-slide.vid{aspect-ratio:3/1;min-height:220px}.mk-slide.vid .mk-bg::after{display:none}.mk-slide.vid .mk-bg iframe,.mk-slide.vid .mk-bg video{width:100%;height:100%;border:0;object-fit:cover}.mk-slide.vid .mk-txt{position:relative;pointer-events:none}.mk-slide.vid .mk-txt a{pointer-events:auto}</style>
 </head>
 <body>
 
@@ -1160,6 +1162,7 @@ function mapProduct(p){
     code: String(p.code),
     name: p.name,
     price: String(p.price||"").trim(),
+    oldPrice: String(p.oldPrice||"").trim(),
     category: p.category || "uncategorized",
     grade: String(p.grade||""),
     image: fixImg(p.image) || null,
@@ -1388,7 +1391,7 @@ function productCardHTML(p){
       <div class="pc-body">
         <div class="pc-code">كود: ${escT(p.code)}</div>
         <h3 class="pc-name">${escT(p.name)}</h3>
-        ${p.price?`<div class="pc-price">${escT(p.price)} ج.م</div>`:""}
+        ${p.price?`<div class="pc-price">${escT(p.price)} ج.م ${+p.oldPrice>+p.price?`<del class="glc-old">${escT(p.oldPrice)} ج.م</del>`:""}</div>`:""}
         <div class="pc-foot">
           <button class="pc-add" data-add="${escT(p.code)}" type="button">➕ أضف للسلة</button>
           <button class="pc-view" data-view="${escT(p.code)}" type="button" aria-label="التفاصيل">→</button>
@@ -1580,7 +1583,7 @@ function openProduct(code){
       <div class="modal-body">
         <div class="pc-code">كود المنتج: ${escT(p.code)}</div>
         <h2>${escT(p.name)}</h2>
-        ${p.price?`<div class="modal-price">${escT(p.price)} ج.م</div>`:`<div class="no-price">💬 السعر يُحدد عند التواصل عبر واتساب</div>`}
+        ${p.price?`<div class="modal-price">${escT(p.price)} ج.م ${+p.oldPrice>+p.price?`<del class="glc-old">${escT(p.oldPrice)} ج.م</del>`:""}</div>`:`<div class="no-price">💬 السعر يُحدد عند التواصل عبر واتساب</div>`}
         ${colorsHtml}
         <div class="qty-row">
           <div class="qty-ctrl">
@@ -2744,7 +2747,7 @@ window.openProduct=function(code){
  pp.innerHTML=`<div class="gx-bar"><button id="gxBack">→ رجوع</button><span>${E(p.name)}</span><button id="gxCart">🛒</button></div>
  <div class="gx-pg"><div><div class="gx-main">${pics[0]?`<img id="gxBig" src="${E(pics[0])}" alt="${E(p.name)}">`:ph}</div>${pics.length>1?`<div class="gx-th">${pics.map((u,i)=>`<img src="${E(u)}" data-i="${i}" class="${i?"":"on"}">`).join("")}</div>`:""}</div>
  <div class="gx-info"><small>${E(catLabel(p.category))} • كود ${E(p.code)}</small><h1>${E(p.name)}</h1>
- ${p.price?`<div class="gx-pr">${E(p.price)} ج.م</div>`:`<div class="gx-pr" style="font-size:15px">💬 السعر عند التواصل عبر واتساب</div>`}
+ ${p.price?`<div class="gx-pr">${E(p.price)} ج.م ${+p.oldPrice>+p.price?`<del class="glc-old">${E(p.oldPrice)} ج.م</del>`:""}</div>`:`<div class="gx-pr" style="font-size:15px">💬 السعر عند التواصل عبر واتساب</div>`}
  ${cl.length?`<b>حدد الكمية لكل لون</b>${cl.map((c,i)=>`<div class="gx-row"><i style="background:${E(c.h)}"></i><span>${E(c.n)}</span><div class="gx-q"><button data-d="${i}" data-s="-1">−</button><b id="gxq${i}">0</b><button data-d="${i}" data-s="1">+</button></div></div>`).join("")}`
  :`<div class="gx-row"><span>الكمية</span><div class="gx-q"><button data-d="-1" data-s="-1">−</button><b id="gxq-1">1</b><button data-d="-1" data-s="1">+</button></div></div>`}${descHtml}</div>
  ${sim.length?`<div class="gx-wide"><h3>منتجات مشابهة</h3><div class="gx-sim">${sim.map(s=>`<div data-sim="${E(s.code)}"><div class="im">${s.image?`<img src="${E(s.image)}" loading="lazy">`:catEmo(s.category)}</div><p>${E(s.name)}</p></div>`).join("")}</div></div>`:""}</div>
@@ -3387,19 +3390,25 @@ if(home){
  const okL=u=>/^(https?:\/\/|#|tel:|mailto:|\/)/i.test(u||"");
  const lk=u=>okL(u)?` href="${escT(u)}"${/^https?:/i.test(u)?' target="_blank" rel="noopener"':""}`:"";
  const im=u=>/^(https?:\/\/|\/|data:image\/)/i.test(u||"")?escT(fixImg(u)):"";
+ const vid=u=>{u=String(u||"").trim();if(!/^https:\/\//i.test(u))return"";
+  const y=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{11})/),g=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/);
+  if(y)return`<iframe src="https://www.youtube.com/embed/${y[1]}?autoplay=1&mute=1&loop=1&playlist=${y[1]}&playsinline=1" allow="autoplay;encrypted-media" allowfullscreen title="فيديو"></iframe>`;
+  if(g)return`<iframe src="https://drive.google.com/file/d/${g[1]}/preview" allow="autoplay" allowfullscreen title="فيديو"></iframe>`;
+  return`<video src="${escT(u)}" autoplay muted loop playsinline controls></video>`};
  let sl=[],i=0,tm,every=6000,sigA=null;
  const go=k=>{i=(k+sl.length)%sl.length;sl.forEach((s,j)=>s.classList.toggle("on",j===i));[...dots.children].forEach((d,j)=>d.classList.toggle("on",j===i))};
  const play=()=>{clearInterval(tm);if(!EDIT&&sl.length>1&&!matchMedia("(prefers-reduced-motion:reduce)").matches)tm=setInterval(()=>{if(!slider.matches(":hover"))go(i+1)},every)};
  const ads=st=>{
   const m=(((st||{}).ui||{}).market)||{},sig=JSON.stringify(m);if(sig===sigA)return;sigA=sig;
-  const mine=(Array.isArray(m.slides)?m.slides:[]).filter(x=>x&&!x.off&&(x.title||im(x.img)));
+  const mine=(Array.isArray(m.slides)?m.slides:[]).filter(x=>x&&!x.off&&(x.base||x.title||im(x.img)||vid(x.video)));
   slider.querySelectorAll(".mk-slide").forEach(x=>x.remove());
-  const own=mine.map(x=>{const d=document.createElement("div"),pic=im(x.img);d.className="mk-slide mk-ad"+(pic?" pic":"")+(x.title||x.text||x.btn?"":" only");
+  const own=mine.map(x=>{if(x.base)return base[x.base-1];const d=document.createElement("div"),pic=im(x.img);d.className="mk-slide mk-ad"+(pic?" pic":"")+(x.title||x.text||x.btn?"":" only");
    if(/^#[0-9a-f]{6}$/i.test(x.color||""))d.style.background=x.color;
-   d.innerHTML=(pic?(okL(x.link)&&!x.btn?`<a class="mk-bg"${lk(x.link)}>`:`<div class="mk-bg">`)+`<img src="${pic}" alt="${escT(x.title||"إعلان")}">`+(okL(x.link)&&!x.btn?"</a>":"</div>"):"")+
+   const v=vid(x.video);if(v)d.classList.add("vid");
+   d.innerHTML=(v?`<div class="mk-bg">${v}</div>`:pic?(okL(x.link)&&!x.btn?`<a class="mk-bg"${lk(x.link)}>`:`<div class="mk-bg">`)+`<img src="${pic}" alt="${escT(x.title||"إعلان")}">`+(okL(x.link)&&!x.btn?"</a>":"</div>"):"")+
     `<div class="mk-txt">${x.title?`<h2>${escT(x.title)}</h2>`:""}${x.text?`<p>${escT(x.text)}</p>`:""}${x.btn&&okL(x.link)?`<a class="btn"${lk(x.link)}>${escT(x.btn)}</a>`:""}</div>`;
    return d});
-  sl=[...own,...(m.hideDefault&&own.length?[]:base)];sl.forEach(x=>{x.classList.remove("on");slider.insertBefore(x,dots)});
+  sl=(m.v2?(own.length?own:base):[...own,...(m.hideDefault&&own.length?[]:base)]).filter(Boolean);sl.forEach(x=>{x.classList.remove("on");slider.insertBefore(x,dots)});
   every=Math.max(3,Math.min(20,+m.every||6))*1000;dots.innerHTML="";
   if(sl.length>1)sl.forEach((_,j)=>{const d=document.createElement("button");d.type="button";d.setAttribute("aria-label","شريحة "+(j+1));d.onclick=()=>{go(j);play()};dots.append(d)});
   go(0);play();
