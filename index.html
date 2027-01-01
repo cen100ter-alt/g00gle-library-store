@@ -1806,6 +1806,7 @@ async function loadSettings(){
 }
 
 function updateBadgesOnLoad(){
+  document.querySelectorAll(".glc-stat b[data-live]").forEach(b => { b.dataset.n = PRODUCTS.length; b.textContent = PRODUCTS.length.toLocaleString("ar-EG") + (b.dataset.s||""); });
   $("#statProducts").textContent = "+" + PRODUCTS.length;
   const counts = {};
   PRODUCTS.forEach(p => counts[p.category] = 1);
@@ -2110,8 +2111,8 @@ function buildSections(st){
  const hide=k=>(sc.hide||[]).indexOf(k)>=0;
  if(!hide("stats")){
   const n=(typeof PRODUCTS!=="undefined"?PRODUCTS.length:0),b=(CONFIG.branches||[]).length;
-  const items=(st.stats&&st.stats.length?st.stats:[{n:n,l:"منتج متاح"},{n:b||1,l:"فرع"},{n:24,l:"ساعة لاستقبال الطلبات أونلاين"}]);
-  home.after(mk("glcStats","glc-st",`<div class="container"><div class="glc-stats">${items.map(i=>`<div class="glc-stat rv"><b data-n="${+i.n||0}" data-s="${E(i.s||"")}">0</b><span>${E(i.l)}</span></div>`).join("")}</div></div>`));
+  const items=(st.stats&&st.stats.length?st.stats:[{n:n,l:"منتج متاح",live:1},{n:b||1,l:"فرع"},{n:24,l:"ساعة لاستقبال الطلبات أونلاين"}]);
+  home.after(mk("glcStats","glc-st",`<div class="container"><div class="glc-stats">${items.map(i=>`<div class="glc-stat rv"><b ${i.live||(!+i.n&&/منتج/.test(i.l))?"data-live ":""}data-n="${+i.n||0}" data-s="${E(i.s||"")}">0</b><span>${E(i.l)}</span></div>`).join("")}</div></div>`));
  }
  if(!hide("features")&&br){
   const f=(st.features&&st.features.length?st.features:[
@@ -2136,8 +2137,8 @@ function observe(){
  document.querySelectorAll(".section-head,.pc,.service-card,.branch-card,.cat-card,.about-card,.print-card,.glc-card,.glc-stat,.glc-h,.glc-faq details").forEach(e=>{if(!e.classList.contains("rv")){e.classList.add("rv")}if(!e.classList.contains("in"))io.observe(e)});
 }
 function countUp(){
- const c=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;c.unobserve(e.target);const el=e.target,to=+el.dataset.n,t0=performance.now();
-  (function f(t){const p=Math.min(1,(t-t0)/1400);el.textContent=Math.round(to*(1-Math.pow(1-p,3))).toLocaleString("ar-EG")+(el.dataset.s||"");if(p<1)requestAnimationFrame(f)})(t0)}));
+ const c=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;c.unobserve(e.target);const el=e.target,t0=performance.now();
+  (function f(t){const p=Math.min(1,(t-t0)/1400);el.textContent=Math.round(+el.dataset.n*(1-Math.pow(1-p,3))).toLocaleString("ar-EG")+(el.dataset.s||"");if(p<1)requestAnimationFrame(f)})(t0)}));
  document.querySelectorAll(".glc-stat b").forEach(b=>c.observe(b));
 }
 function tilt(){
