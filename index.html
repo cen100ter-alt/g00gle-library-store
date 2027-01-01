@@ -663,8 +663,6 @@ h1,h2,h3,.section-title,.hero h1,.brand-text b{font-family:var(--font-display,in
   <div class="container hero-grid">
     <div class="hero-copy">
       <div class="hero-eyebrow"><span class="dot"></span> مستلزمات الدراسة والخدمات الطلابية</div>
-      <h1 data-t="hero_title">كل اللي هتحتاجه<br>لدراستك.. <span class="grad">هتلاقيه عند جوجل!</span></h1>
-      <p data-t="hero_text">من أول قلم رصاص لحد تجهيز شنطة المدرسة كاملة، والطباعة والخدمات المكتبية — إحنا معاك خطوة بخطوة.</p>
       <div class="hero-cta">
         <a href="#shop" class="btn btn-primary">تسوّق الآن 🛍️</a>
         <a href="#categories" class="btn btn-ghost">اكتشف منتجاتنا →</a>
@@ -3240,12 +3238,9 @@ function icons(root){
 const home=document.getElementById("home");
 /* البانر */
 if(home){
- const c=home.querySelector(".container"),h=c.querySelector('[data-t="hero_title"]'),p=c.querySelector('[data-t="hero_text"]');
+ const c=home.querySelector(".container");
  c.className="container";
  c.innerHTML=`<div class="mk-hero"><div class="mk-slider">
- <div class="mk-slide mk-s1 on"><div id="mkS1"><div class="mk-cta"><a href="#shop" class="btn">تسوّق الآن</a></div></div><div class="mk-art">${svg("bag")}</div></div>
- <div class="mk-slide mk-s2"><div><h2>اطبع ملفك من البيت</h2><p>ارفع الملف، حدد اللون والمقاس وعدد النسخ، وهنجهزه لك.</p><a href="#printing" class="btn">اطلب طباعة</a></div><div class="mk-art">${svg("print")}</div></div>
- <div class="mk-slide mk-s3"><div><h2>خدمات طلابية ومكتبية</h2><p>تنسيق وكتابة وتجليد وخدمات تانية كتير في مكان واحد.</p><a href="#services" class="btn">شوف الخدمات</a></div><div class="mk-art">${svg("book")}</div></div>
  <div class="mk-dots"></div></div>
  <div class="mk-side"><a href="#printing">${svg("print")}<b>الطباعة أونلاين</b><span>ارفع ملفك واعرف السعر التقديري</span></a><a href="#branches">${svg("pin")}<b>فروعنا</b><span>العناوين وأرقام التواصل</span></a></div></div>
  <span hidden><b id="statProducts"></b><b id="statCats"></b></span>
@@ -3254,7 +3249,6 @@ if(home){
  <div>${svg("box")}<span><b>تتبّع طلبك</b><small>اعرف وصل لفين</small></span></div>
  <div>${svg("print")}<span><b>طباعة أونلاين</b><small>من ملفك مباشرة</small></span></div>
  <div>${svg("chat")}<span><b>دعم واتساب</b><small>نرد على استفسارك</small></span></div></div>`;
- const box=c.querySelector("#mkS1");if(p)box.prepend(p);if(h)box.prepend(h);
  const slider=c.querySelector(".mk-slider"),dots=c.querySelector(".mk-dots"),base=[...slider.querySelectorAll(".mk-slide")];
  const sideA=[...c.querySelectorAll(".mk-side a")],sideDef=sideA.map(x=>({html:x.innerHTML,href:x.getAttribute("href")}));
  const strip=document.createElement("div");strip.className="mk-strip";c.append(strip);
