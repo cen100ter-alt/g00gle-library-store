@@ -480,8 +480,14 @@ html:not(.glc-boot) body{animation:glcIn .25s ease}
 @keyframes glcIn{from{opacity:0}}
 html.glc-boot::before{content:"";position:fixed;inset:0;--c:linear-gradient(#8883,#8883);background:var(--c) 0 0/100% 64px,var(--c) 50% 90px/92% 190px,var(--c) 6% 305px/42% 170px,var(--c) 94% 305px/42% 170px,var(--c) 6% 495px/42% 170px,var(--c) 94% 495px/42% 170px;background-repeat:no-repeat;animation:glcPulse 1s ease-in-out infinite alternate}
 @keyframes glcPulse{to{opacity:.45}}</style>
-<script>document.documentElement.classList.add("glc-boot");window.glcReveal=()=>document.documentElement.classList.remove("glc-boot");
-setTimeout(glcReveal,8000); /* احتياطي لو السيرفر اتأخر */
+<script>document.documentElement.classList.add("glc-boot");window.glcReveal=()=>{document.documentElement.classList.remove("glc-boot");const x=document.getElementById("glcErr");x&&x.remove()};
+/* لو السيرفر مردّش: رسالة وزرار إعادة محاولة بدل أي بيانات قديمة */
+window.glcFail=()=>{if(!document.documentElement.classList.contains("glc-boot")||document.getElementById("glcErr"))return;
+  const d=document.createElement("div");d.id="glcErr";d.dir="rtl";
+  d.style.cssText="position:fixed;inset:0;z-index:2147483647;visibility:visible;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;background:#fff;color:#131a2a;font:700 17px sans-serif";
+  d.innerHTML='<div>مقدرناش نحمّل المتجر، اتأكد من النت وجرّب تاني</div><button type="button" style="padding:12px 24px;border:0;border-radius:10px;background:#1d1d5e;color:#fff;font:inherit;cursor:pointer" onclick="location.reload()">إعادة المحاولة</button>';
+  document.documentElement.append(d)};
+setTimeout(()=>glcFail(),20000);
 </script>
 <style>#waCheckoutBtn{display:none!important}</style>
 <style>.pxbar{display:inline-block;width:70px;height:7px;background:#ddd;border-radius:4px;vertical-align:middle;overflow:hidden;position:relative}.pxbar i{position:absolute;top:0;bottom:0;width:35%;background:#6D28D9;border-radius:4px;animation:pxm 1s infinite ease-in-out}@keyframes pxm{0%{inset-inline-start:-35%}100%{inset-inline-start:100%}}</style>
@@ -1011,145 +1017,7 @@ let CATEGORY_META = {
 };
 
 /* ==================== PRODUCTS FALLBACK ==================== */
-const PRODUCTS_RAW = [
-["989","جلاد كشكول ديزنى","notebooks"],["1000","روتو ليكود","pens"],["1002","روتو ربيد فلو","pens"],
-["1003","روتو جلاس","pens"],["1004","روتو ايزي فلو","pens"],["1005","روتو جي بلاس","pens"],
-["1006","قلم ماى تيك","pens"],["1007","قلم فرنساوي","pens"],["1008","قلم بريما فرصة","pens"],
-["1009","قلم بريما برونزو","pens"],["1010","قلم بريما فورما","pens"],["1011","قلم بريما سولو","pens"],
-["1013","قلم برافو 100","pens"],["1014","قلم برافو 200","pens"],["1015","قلم فبركاسل جاف","pens"],
-["1016","قلم بيج بوس","pens"],["1017","قلم اكزام G388","pens"],["1018","قلم حبر","pens"],
-["1019","قلم بوس G518","pens"],["1020","قلم روتو ماركر","pens"],["1021","قلم وايت بورد روتو","pens"],
-["1022","قلم تحبير","pens"],["1023","قلم رصاص 5ج","pens"],["1024","قلم رصاص 3ج","pens"],
-["1025","قلم رصاص 6ج","pens"],["1026","قلم رصاص 7ج","pens"],["1027","قلم رصاص فبركاسل اصل","pens"],
-["1029","قلم جاف بيتمسح","pens"],["1032","قلم جاف 4 لون","pens"],["1033","قلم رصاص مش بيخلص","pens"],
-["1034","قلم دوكو","pens"],["1035","قلم جاف دومز انيكسون","pens"],["1036","قلم رصاص سنون بتتبدل","pens"],
-["1037","قلم بريما جنتا","pens"],["1038","قلم سحرى","pens"],["1050","روتو الترا بلاك","pens"],
-["1207","قلم جاف سوسته","pens"],["1208","قلم حبر سبورت اير اسود","pens"],["1209","قلم حبر يونى بول","pens"],
-["1212","قلم سنون 0.5 تقليد روترينج","pens"],["1213","قلم رصاص فبركاسيل صينى","pens"],["1214","قلم حبر شفاف","pens"],
-["1215","بريما سيفين","pens"],["1216","قلم جاف اسميل","pens"],["1217","برافو دارك","pens"],
-["1218","برافو بلس","pens"],["1250","قلم روتو جولدن اى","pens"],
-["400","ورق طباعة 70 جرام A4","paper"],["401","ورق طباعة 80 جرام A4","paper"],
-["402","ورق طباعة 70 جرام A3","paper"],["403","ورق طباعة 80 جرام A3","paper"],
-["417","معلم القراءة الجزء الاول","books"],["418","معلم القراءة الجزء الثانى","books"],
-["420","كتاب نور البيان انجليزى","books"],["421","كتاب نور البيان رياضة","books"],
-["422","عم - تبارك - قد سمع","books"],["424","ربع يس","books"],
-["425","قص ولزق كبر","art_supplies"],["426","قص ولزق صغير","art_supplies"],
-["427","دفتر مكربن 11.5*16.3","notebooks"],["428","دفتر مكربن 10*15","notebooks"],
-["429","دفتر مكربن 10*20","notebooks"],["430","دفتر مكربن 14*20","notebooks"],
-["431","دفتر اصل 12.5*17.5","notebooks"],["432","دفتر اصل 16.5*23","notebooks"],
-["433","ايصال امانة","printing_forms"],["435","ايصال استلام نقدية","printing_forms"],
-["436","عقد ايجار","printing_forms"],["437","عقد بيع ابتدائي","printing_forms"],
-["438","عقد بيع نهائي","printing_forms"],["439","عقد بيع سيارة","printing_forms"],
-["440","قائمة منقولات زوجية","printing_forms"],["441","ظرف صغير كارت","envelopes"],
-["442","ظرف مربع C6","envelopes"],["443","ظرف مستطيل DL","envelopes"],
-["444","ظرف A5","envelopes"],["445","ظرف A4","envelopes"],["446","ظرف A3","envelopes"],
-["448","ورق فلوسكاب مفرد","paper"],["449","ورق فلوسكاب مجوز","paper"],
-["450","فوم جلتر لاصق A4","art_supplies"],["451","فوم مط عادي A4","art_supplies"],
-["452","حروف وأرقام فوم جليتر","art_supplies"],["453","شهادة تقدير عادية","printing_forms"],
-["454","نوتة أرابيسك صغير","notebooks"],["455","نوتة أرابيسك وسط","notebooks"],
-["456","نوتة أرابيسك كبير","notebooks"],["457","نوتة أرابيسك كبير كرتون","notebooks"],
-["458","نونة جلد بقلم صغير","notebooks"],["459","نونة جلد بقلم وسط","notebooks"],
-["460","نونة جلد بقلم كبير","notebooks"],["461","نوتة برافو بقلم","notebooks"],
-["462","نوته هارد كافر 160 ورقة","notebooks"],["463","استيك نوت 3*4","office_supplies"],
-["464","استيك نوت مسطر صغير","office_supplies"],["466","استيك نوت 2*2","office_supplies"],
-["469","استيك نوت الوان","office_supplies"],["470","استيك نوت 7*12 25كبير","office_supplies"],
-["471","استيك نوت شرايط","office_supplies"],["472","استيك نوت فواصل","office_supplies"],
-["474","استيك نوت 3*3","office_supplies"],["478","صابونة منترا","office_supplies"],
-["479","صابونة هارد كافر","office_supplies"],["481","كتاب نور البيان عربى","books"],
-["482","اله حاسبة كاسيو اصلى","office_supplies"],["483","نوته استك صغير","notebooks"],
-["484","نوته جلتر مستطيل","notebooks"],["485","نوته جلتر وسط","notebooks"],
-["486","نوته جلتر شفاف صغير","notebooks"],["487","نوته نص مللى","notebooks"],
-["492","جلو سائل صغير","office_supplies"],["493","جلو سائل كبير","office_supplies"],
-["494","ورق كلك","paper"],["495","بلوك نتيجة صغير","notebooks"],["496","بلوك نتيجة كبير","notebooks"],
-["497","اجندة وسط","notebooks"],["498","اجندة كبير","notebooks"],["499","نوت A4 سلك","notebooks"],
-["500","الوان فلوماستر 6 لون","colors"],["502","الوان فلوماستر 24 لون","colors"],
-["503","الوان جيلسي 6لون","colors"],["504","الوان جيلسي 12 قصير","colors"],
-["505","الوان جيلسي 12 طويل","colors"],["506","الوان فبريكاسل 12 قصير","colors"],
-["507","الوان فبريكاسل 12 طويل","colors"],["508","الوان فبريكاسل 24 لون","colors"],
-["509","الوان فبريكاسل 36 طويل","colors"],["510","الوان فبريكاسل 48 طويل","colors"],
-["511","الوان شمع 6","colors"],["512","الوان شمع 12","colors"],["513","الوان شمع 18","colors"],
-["514","الوان شمع 24","colors"],["515","الوان شمع 36","colors"],["516","الوان شمع 48","colors"],
-["517","اللوان مياه دومز 6 لون","colors"],["518","اللوان مياه دومز 12 لون","colors"],
-["519","طبق الوان مياه صغير","colors"],["520","طبق الوان مياه كبير","colors"],
-["521","فرش تلوين","art_supplies"],["533","ألوان 12 برطمان دومز","colors"],
-["534","ألوان 24 برطمان دومز","colors"],["535","اقلام فلاش 4 لون","colors"],
-["536","اقلام فلاش 5 لون","colors"],["537","اقلام فلاش 6 لون","colors"],
-["538","اقلام فلاش 8 لون","colors"],["539","اقلام فلاش 10 لون","colors"],
-["540","اقلام فلاش 12 لون","colors"],["541","اقلام برونز 4 لون","colors"],
-["542","اقلام برونز 6 لون","colors"],["543","اقلام برونز8 لون","colors"],
-["544","اقلام برونز10 لون","colors"],["545","اقلام برونز12لون","colors"],
-["546","قلم جاف 10 لون","pens"],["547","مقلمه ديزني 5564","office_supplies"],
-["548","مقلمة ديزني 5573","office_supplies"],["549","مقلمة ديزني 811","office_supplies"],
-["550","مقلمة ديزني 817","office_supplies"],["551","مقلمة سوسته كبيرة","office_supplies"],
-["552","مقلمة سوسته صغيرة","office_supplies"],["553","مقلمة فاكيوم كارت","office_supplies"],
-["554","مقلمه فاكيوم علبة","office_supplies"],["555","مقلمة ديزنى براية","office_supplies"],
-["556","عرض بشورة + 3قلم","pens"],["557","نوته هارد بارز","notebooks"],
-["558","مقلمة فرو","office_supplies"],["559","الوان خشب12قصير دومز","colors"],
-["560","الوان خشب12طويل دومز","colors"],["561","الوان خشب24طويل دومز","colors"],
-["562","طبق الوان مياه وسط","colors"],["580","براية 3*1 (GO 45)","office_supplies"],
-["581","براية دومز خزان","office_supplies"],["582","براية 3*1 شفاف خزان","office_supplies"],
-["600","فايل حرف(U)مقاس(A4)خفيف","files"],["6001","استيكه 6ج","office_supplies"],
-["6002","استيكه 5ج","office_supplies"],["601","فايل حرف(U)مقاس(A4)وسط","files"],
-["602","فايل حرف (U) مقاس (A4) تقيل","files"],["603","فايل حرف (U) مقاس (A4) تقيل جدا","files"],
-["604","مقلمة سوستة","office_supplies"],["605","فايل سوستة A4","files"],
-["606","فايل سوستة B4","files"],["607","فايل سوستة A3","files"],
-["608","فايل مسطرة بلاستك صغير","files"],["609","فايل مسطرة بلاستك كبير","files"],
-["6097","بلانشيته عرض 15","office_supplies"],["610","فايل كبسولة (A4) (5ج)","files"],
-["612","فايل كبسولة (A4) (6ج)","files"],["613","فايل كبسولة (A4) (7ج)","files"],
-["614","فايل مسطرة كرتون","files"],["6144","حجر ريموت احمر","office_supplies"],
-["6145","حجر قلم احمر","office_supplies"],["6146","حجر ريموت اسود","office_supplies"],
-["6147","حجر قلم اسود","office_supplies"],["6148","حجر انرجايزر ريموت","office_supplies"],
-["6149","حجر انرجايزر قلم","office_supplies"],["615","فايل سوفت A4 ساسكو","files"],
-["6150","حجر طورش","office_supplies"],["616","فايل كبسولة A3","files"],
-["617","فايل A4 تخريم كرتون","files"],["618","فايل اكلاسير ماكنه 8سم","files"],
-["619","فايل حرف L","files"],["6207","قلم هاى لايتر برافو","pens"],
-["621","هولدر 10","files"],["6219","نوت سلك هارد كافر 100 ورقة","notebooks"],
-["622","هولدر 20","files"],["6220","دبوس مشبك وسط اسود","office_supplies"],
-["6221","نوته هارد كافر برافو 145","notebooks"],["622434","ايصال ايجار املاك","printing_forms"],
-["622501","الوان فلوماستر 12 لون","colors"],["6226259","بلانشيته برافو","office_supplies"],
-["6226260","بكر فوري 12م","office_supplies"],["6226269","قلم تركي تربل","pens"],
-["6226270","سليم صغير","office_supplies"],["6226271","دبوس مكتب عادى سمايل","office_supplies"],
-["6226284","اقلام رصاص","pens"],["6226289","قلم برافو سليم","pens"],
-["6226374","بلانشيته","office_supplies"],["6226394","لزق صغير مكتبى عريض","office_supplies"],
-["6226395","براية معدن صغيرة","office_supplies"],["6226396","مسدس شمع صغر","office_supplies"],
-["6226397","هاى لاتير برافو 4 لون","pens"],["6226398","دبل فيس شفاف 2م صغير","office_supplies"],
-["6226399","قلم مكتب ثابت","pens"],["6226400","كارت تكت اسامي 8 تكت","office_supplies"],
-["6226401","نوته روما بقلم","notebooks"],["6226402","نوته جلد استك وسط","notebooks"],
-["6226403","أدوات هندسية شفاف","office_supplies"],["6226404","آلة حاسبة 8825","office_supplies"],
-["6226405","فوم جليتر غير لاصق A4","art_supplies"],["6226418","صابونه ورق كبيره 500","office_supplies"],
-["6226419","صابونه ورق صغير 250","office_supplies"],["6226421","استيكر A6","office_supplies"],
-["6226424","بكر كاشير 100م","office_supplies"],["6226442","علبة قلم رصاص دومز + براية","pens"],
-["6226443","علبة قلم رصاص دومز","pens"],["6226444","بكر باركود كامل","office_supplies"],
-["6226445","كارت روتو ليكود 10 قلم","pens"],["6226446","ظرف احمر بريد","envelopes"],
-["6226459","نوته سلك A6 علوى","notebooks"],["6226460","فايل كبسولة معتم","files"],
-["6226467","قلم جاف دومز انكسترا","pens"],["6226468","ورق صابون","paper"],
-["6226469","صلصال 5 صباع مستورد","art_supplies"],["6226470","خافض لسان ملون صغير","office_supplies"],
-["6226471","نوته برونز 882 وسط","notebooks"],["6226472","نوته كبسولة اسود 75 كبير","notebooks"],
-["6226473","نوته كبسولة اسود 74 وسط","notebooks"],["6226474","نوته كبسولة اسود 72 صغير","notebooks"],
-["6226475","نوته كبسولة اسود 71 ميني","notebooks"],["6226476","نوته جلد استك 70 كبيرة","notebooks"],
-["6226477","نوته جلد استك 69 كبيرة","notebooks"],["6226478","اللوان مياه جواش برطمان 6 لون","colors"],
-["6226479","اللوان مياه جواش برطمان 12 لون","colors"],["6226480","ألوان 6 لون برطمان مينى","colors"],
-["6226486","مقلمة ديزني 265/5589","office_supplies"],["6226487","مقلمة ديزني 268/506","office_supplies"],
-["6226488","مقلمة ديزني 261/065","office_supplies"],["6226489","مقلمة ديزني حورية","office_supplies"],
-["6226490","مقلمة ديزني 262/7140","office_supplies"],["6226491","مقلمة ديزني 267/3189","office_supplies"],
-["6226492","مقلمة ديزني 264/0001","office_supplies"],["6226493","مقلمة ديزني 6226","office_supplies"],
-["6226494","تكت 8 تكت مستورد","office_supplies"],["6226495","استيكر بارز A6","office_supplies"],
-["6226496","قطاعه لصق صغيرة","office_supplies"],["6226497","تكت سمير وعلى","office_supplies"],
-["6226502","مقلمة ديزنى براية واله حاسبه","office_supplies"],["6226503","مقلمه لبوبو 255","office_supplies"],
-["6226505","بلو تاك فبركاسل اصل","office_supplies"],["6226522","مقلمه مجسمة ديزنى","office_supplies"],
-["6226523","نيم كارت بالحبل اشكال","office_supplies"],["6226524","استيكة اشكال","office_supplies"],
-["6226525","فايل بوكس","files"],["6226526","فايل سوسته مواد","files"],
-["6226527","خافض لسان ملون كبير","office_supplies"],["6226528","خافض لسان سادة صغير","office_supplies"],
-["6226529","خافض لسان ساده كبير","office_supplies"],["6226530","الوان شمع 8","colors"],
-["6226532","رصاص دومز براية + استيكة هدية","pens"],["6226533","ورق طباعة ملون 100 ورقة","paper"],
-["6226538","اله حاسبه ديلى اسود 991","office_supplies"],["6226548","دباسة على كارت صغيرة","office_supplies"],
-["6226559","غراء جلو ابيض","office_supplies"],["6226560","فايل اكلاسير ماكنه 4سم","files"],
-["6226562","مقلمة فسفورى صغيرة","office_supplies"],["6226564","نوته 5 مواد برافو 130","notebooks"],
-["6226566","منديل مبلل 15 جيب","office_supplies"],["6226567","مناديل جيب","office_supplies"],
-["6226568","استيك نوت 5*7 الوان","office_supplies"],["6226570","علم مصر صغير","office_supplies"],
-/* ===== كشاكيل ونوت (من شيت كشكول.xls) ===== */
-["300","كراسة 28 مسطر عادى","notebooks"],["301","كراسة 28 انجليزى عادى","notebooks"],["302","كراسة 28 مربعات عادى","notebooks"],["303","كراسة 28 (9) اسطر عادى","notebooks"],["304","كشكول 40 مسطر عادى","notebooks"],["305","كشكول 40 انجليزى عادى","notebooks"],["307","كشكول 40 (9) أسطر عادى","notebooks"],["308","كشكول 60 مسطر عادى","notebooks"],["309","كشكول 60 انجليزي عادى","notebooks"],["310","كشكول 60 مربعات عادى","notebooks"],["311","كشكول 60 وش ووش عادى","notebooks"],["312","كشكول 60 (9 أسطر) عادى","notebooks"],["313","كشكول 60 (1/2 مل)عادى","notebooks"],["314","كشكول 80 مسطر عادى","notebooks"],["315","كشكول 80 انجليزي عادى","notebooks"],["316","كشكول 80 مربعات عادى","notebooks"],["317","كشكول 80 وش ووش عادى","notebooks"],["318","كشكول 80 (9 أسطر) عادى","notebooks"],["319","كشكول 80 (1/2 مل)عادى","notebooks"],["320","كشكول 100 مسطر عادى","notebooks"],["321","كشكول 100 انجليزي عادى","notebooks"],["322","ك100 مربعات ع","notebooks"],["323","ك100 وش ووش ع","notebooks"],["324","ك100 (9 أسطر) ع","notebooks"],["325","ك100 (1/2 مل)ع","notebooks"],["326","كراسة 28 مسطر ديزنى","notebooks"],["327","كراسة 28 انجليزى ديزنى","notebooks"],["328","كراسة 28 مربعات ديزنى","notebooks"],["329","كراس 28 (9) اسطر ديزنى","notebooks"],["330","كشكول 40 مسطر ديزنى","notebooks"],["331","كشكول 40 انجليزى ديزنى","notebooks"],["334","كشكول 60 مسطر ديزنى","notebooks"],["335","كشكول 60 انجليزي ديزنى","notebooks"],["336","كشكول 60 مربعات ديزنى","notebooks"],["337","كشكول 60 وش ووش ديزنى","notebooks"],["338","كشكول 60 (9 أسطر) ديزنى","notebooks"],["339","كشكول 60 (1/2 مل) ديزنى","notebooks"],["340","كشكول 80 ديزنى مسطر","notebooks"],["341","كشكول 80 انجليزي ديزنى","notebooks"],["342","ك80 مربعات د","notebooks"],["343","ك80 وش ووش د","notebooks"],["344","كشكول 80 (9 أسطر) ديزنى","notebooks"],["345","ك80 (1/2 مل)د","notebooks"],["346","كشكول 100 مسطر ديزنى","notebooks"],["347","كشكول 100 انجليزي ديزنى","notebooks"],["348","ك100 مربعات د","notebooks"],["349","ك100 وش ووش د","notebooks"],["350","كشكول 100 (9 أسطر) ديزنى","notebooks"],["351","ك100 (1/2 مل)د","notebooks"],["352","كشكول مسطر 40 دبوس إيطالي","notebooks"],["353","كشكول مسطر 60 دبوس إيطالي","notebooks"],["354","كشكول مربعات 60 دبوس إيطالي","notebooks"],["355","كشكول انجليزى 60 دبوس إيطالي","notebooks"],["356","كشكول (9) أسطر 60 دبوس إيطالي","notebooks"],["357","كشكول مسطر 80 دبوس إيطالي","notebooks"],["358","كشكول مسطر 100 دبوس إيطالي","notebooks"],["359","كشكول سلك 60 قصير مسطر","notebooks"],["360","كشكول سلك 80 قصير مسطر","notebooks"],["361","كشكول سلك 100 قصير مسطر","notebooks"],["362","كشكول سلك 140 قصير مسطر","notebooks"],["363","كشكول سلك 180قصير مسطر","notebooks"],["364","كشكول سلك 60 طويل مسطر","notebooks"],["365","كشكول سلك 80 طويل مسطر","notebooks"],["366","كشكول سلك 100طويل مسطر","notebooks"],["367","كشكول سلك 100طويل \"1/2مم","notebooks"],["368","كشكول سلك 100طويل انجليزى","notebooks"],["369","كشكول سلك 140 طويل مسطر","notebooks"],["370","كشكول سلك 180 طويل مسطر","notebooks"],["371","كشكول سلك 200 طويل مسطر","notebooks"],["372","ك هارد كافر صغير100","notebooks"],["373","ك هارد كافر صغير140","notebooks"],["374","ك هارد كافر صغير 180","notebooks"],["375","ك هارد كافر صغير 200","notebooks"],["376","ك هارد كافر صغير 240","notebooks"],["377","ك هارد كافر صغير 300","notebooks"],["378","ك هارد كافر كبير100","notebooks"],["379","ك هارد كافر كبير140","notebooks"],["380","ك هارد كافر كبير 180","notebooks"],["381","ك هارد كافر كبير 200","notebooks"],["382","ك هارد كافر كبير 240","notebooks"],["383","ك هارد كافر كبير 300","notebooks"],["384","كشكول انجليزى 80 دبوس إيطالي","notebooks"],["385","كشكول انجليزي 100 دبوس ايطالى","notebooks"],["386","كشكول انجليزي 40 دبوس ايطالى","notebooks"],["387","برافو دبوس 40 طويل مسطر","notebooks"],["388","برافو دبوس 60 طويل مسطر","notebooks"],["389","برافو دبوس 80 طويل مسطر","notebooks"],["390","برافو دبوس 100 طويل مسطر","notebooks"],["391","برافو دبوس 40 طويل انجليزى","notebooks"],["392","برافو دبوس 60 طويل انجليزى","notebooks"],["393","برافو دبوس 80 طويل انجليزى","notebooks"],["394","برافو دبوس 100 طويل انجليزى","notebooks"],["404","كراسة رسم صغير عادى","notebooks"],["405","كراسة رسم كبير عادى","notebooks"],["406","رسم كانسون هاى كوبى","notebooks"],["407","رسم كانسون ديزنى","notebooks"],["408","رسم كانسون اصلى","notebooks"],["410","كراس 28 رسم بيانى عادى","notebooks"],["411","كشكول 60 رسم بياني ديزني","notebooks"],["415","كراسة تلوين اشكال","notebooks"],["480","رسم سلك","notebooks"],["488","رسم (3D) صغير","notebooks"],["489","رسم (3D) كبير","notebooks"],["490","كشكول رسم بياني 40 دبوس ايطالى","notebooks"],["491","رسم كانسون 35*50","notebooks"],["6226406","كشكول نيو برافو 5 ماده 200 ورقه غلاف بلاستيك","notebooks"],["6226407","كشكول هارد كفر 186 ورقه كبير 5 ماده","notebooks"],["6226408","كشكول نيو برافو 3 ماده 126 ورقه غلاف بلاستك","notebooks"],["6226409","كشكول برافو لينك بلاستك 150 ورقه","notebooks"],["6226410","كشكول برافو يي ديفرنت كبير","notebooks"],["6226411","كشكول نيو كونكورد كبير 198 ورقة","notebooks"],["6226412","كشكول نيو ميجا 242 ورقه كبير","notebooks"],["6226413","كشكول نيو شايني 6 ماده 242 ورقه","notebooks"],["6226414","كشكول كبير برافو سول 180 ورقه","notebooks"],["6226415","كشكول نيو ميجا 242 ورقه وسط","notebooks"],["6226416","كشكول نيو كونكورد وسط 198 ورقه","notebooks"],["6226417","كشكول نيو برافو سول وسط 180 ورقه","notebooks"],["6226420","رسم كانسون ابيض تقيل","notebooks"],["6226422","برافو دبوس 60 طويل (9) أسطر","notebooks"],["6226423","برافو دبوس 60 طويل مربعات","notebooks"],["6226425","برافو دبوس 60 طويل (1/2 مل)","notebooks"],["6226462","كشكول سلك 100 طويل مواد","notebooks"],["6226504","كشكول سلك 100 قصير مواد","notebooks"],["6226556","كشكول (1/2 مل) 60 دبوس إيطالي","notebooks"],["6226561","رسم كانسون الوان هاى كوبى","notebooks"],["6226565","كراس ديزنى 28 رسم بيانى","notebooks"]
-];
+const PRODUCTS_RAW = [];  /* المنتجات بتيجي من السيرفر بس */
 
 function fixImg(u){
   u = (u||"").trim();
@@ -1175,13 +1043,10 @@ function mapProduct(p){
 }
 
 let PRODUCTS = PRODUCTS_RAW.map(([code,name,category])=>mapProduct({code,name,category}));
-try{
-  const cached = JSON.parse(localStorage.getItem("glc_live_products")||"null");
-  if(Array.isArray(cached) && cached.length) PRODUCTS = cached.map(mapProduct);
-}catch(e){}
+/* مسح أي نسخة قديمة كانت محفوظة في متصفح العميل */
+try{ ["glc_live_products","glc_settings","glc_cats"].forEach(k=>localStorage.removeItem(k)); }catch(e){}
 
 let SETTINGS = null;
-try{ SETTINGS = JSON.parse(localStorage.getItem("glc_settings")||"null"); if(SETTINGS){ window.glcCachedUI = SETTINGS.ui; delete SETTINGS.ui; } }catch(e){}
 
 /* ==================== STATE ==================== */
 const state = {
@@ -1884,10 +1749,13 @@ async function loadLiveProducts(){
   try{
     const r = await fetch(CONFIG.googleScriptUrl + "?action=getProducts&t=" + Date.now());
     const live = (await r.json()).products;
-    if(!Array.isArray(live) || !live.length) return;
+    if(!Array.isArray(live)) return false;
     const shown = live.filter(p => p.available !== "no");
-    try{ localStorage.setItem("glc_live_products", JSON.stringify(shown)); }catch(e){}
+    
     PRODUCTS = shown.map(mapProduct);
+    /* المنتج اللي اتمسح بيتشال من السلة كمان */
+    state.cart = state.cart.filter(i => i.print || PRODUCTS.some(p => p.code === i.code));
+    saveCart(); updateCartBadge(); renderCart();
     buildCatStrip();
     buildFilterCats();
     renderFeatured();
@@ -1895,7 +1763,8 @@ async function loadLiveProducts(){
     renderFooterCats();
     $("#statProducts").textContent = "+" + PRODUCTS.length;
     updateBadgesOnLoad();
-  }catch(e){}
+    return true;
+  }catch(e){ return false; }
 }
 
 async function loadCategories(){
@@ -1905,14 +1774,15 @@ async function loadCategories(){
       const newMeta = {};
       res.categories.forEach(c => newMeta[c.key] = { label:c.label, emo:c.emoji || "📦" });
       CATEGORY_META = newMeta;
-      try{ localStorage.setItem("glc_cats", JSON.stringify(newMeta)); }catch(e){}
+      
       buildCatStrip();
       buildFilterCats();
       renderShop();
       renderFeatured();
       renderFooterCats();
     }
-  }catch(e){}
+    return !!res.ok;
+  }catch(e){ return false; }
 }
 
 async function loadSettings(){
@@ -1922,17 +1792,17 @@ async function loadSettings(){
       const res = await fetch(CONFIG.googleScriptUrl + "?action=getSettings&t=" + Date.now()).then(r=>r.json());
       const s = res && res.ok && res.settings;
       if(s && typeof s === "object" && !Array.isArray(s) && Object.keys(s).some(k => k !== "_v")){
-        try{ localStorage.setItem("glc_settings", JSON.stringify(s)); }catch(e){}
+        
         applySettings(s);
-        return;
+        return true;
       }
-      if(res && res.ok) return;        // الرد سليم بس الإعدادات فاضية: سيب اللي معروض (الكاش) زي ما هو
+      if(res && res.ok) return true;
     }catch(e){
       if(attempt) console.warn("تعذّر تحميل إعدادات الموقع — هيفضل المعروض من آخر نسخة محفوظة", e);
-      if(attempt && window.glcCachedUI && SETTINGS){ SETTINGS.ui = window.glcCachedUI; applySettings(SETTINGS); }
-      else await new Promise(r=>setTimeout(r,1200));
+      if(!attempt) await new Promise(r=>setTimeout(r,1200));
     }
   }
+  return false;
 }
 
 function updateBadgesOnLoad(){
@@ -2062,7 +1932,7 @@ function init(){
   // Apply cached settings immediately (before server fetch)
   if(SETTINGS) applySettings(SETTINGS);
 
-  try{const c=JSON.parse(localStorage.getItem("glc_cats")||"null");if(c)CATEGORY_META=c}catch(e){}
+  
   buildCatStrip();
   buildFilterCats();
   renderFeatured();
@@ -2079,7 +1949,7 @@ function init(){
   // Load live data from server
   /* زائر قديم: يشوف آخر نسخة محفوظة فورًا. زائر جديد: هيكل تحميل لحد ما البيانات توصل */
   /* الصفحة بتظهر مرة واحدة بعد ما أحدث بيانات توصل */
-  Promise.all([loadCategories(), loadLiveProducts(), loadSettings()]).finally(()=>setTimeout(glcReveal,700));
+  Promise.all([loadCategories(), loadLiveProducts(), loadSettings()]).then(ok=>{ if(ok.every(Boolean)) setTimeout(glcReveal,700); else glcFail(); }).catch(()=>glcFail());
 
   $("#year").textContent = new Date().getFullYear();
   if(window.innerWidth <= 640) $("#mobileSearchBtn").style.display = "grid";
@@ -3410,10 +3280,11 @@ if(home){
    d.innerHTML=(v?`<div class="mk-bg">${v}</div>`:pic?(okL(x.link)&&!x.btn?`<a class="mk-bg"${lk(x.link)}>`:`<div class="mk-bg">`)+`<img src="${pic}" alt="${escT(x.title||"إعلان")}">`+(okL(x.link)&&!x.btn?"</a>":"</div>"):"")+
     `<div class="mk-txt">${x.title?`<h2>${escT(x.title)}</h2>`:""}${x.text?`<p>${escT(x.text)}</p>`:""}${x.btn&&okL(x.link)?`<a class="btn"${lk(x.link)}>${escT(x.btn)}</a>`:""}</div>`;
    return d});
-  sl=(m.v2?(own.length?own:base):[...own,...(m.hideDefault&&own.length?[]:base)]).filter(Boolean);sl.forEach(x=>{x.classList.remove("on");slider.insertBefore(x,dots)});
+  sl=(m.v2?own:[...own,...(m.hideDefault&&own.length?[]:base)]).filter(Boolean);sl.forEach(x=>{x.classList.remove("on");slider.insertBefore(x,dots)});
   every=Math.max(3,Math.min(20,+m.every||6))*1000;dots.innerHTML="";
   if(sl.length>1)sl.forEach((_,j)=>{const d=document.createElement("button");d.type="button";d.setAttribute("aria-label","شريحة "+(j+1));d.onclick=()=>{go(j);play()};dots.append(d)});
-  go(0);play();
+  if(sl.length)go(0);play();
+  slider.style.display=sl.length?"":"none";c.querySelector(".mk-side").style.gridColumn=sl.length?"":"1/-1";
   sideA.forEach((a,k)=>{const x=(m.side||[])[k];a.classList.remove("pic");
    if(x&&(x.title||im(x.img))){const pic=im(x.img);a.classList.toggle("pic",!!pic);a.innerHTML=(pic?`<img src="${pic}" alt="">`:"")+(x.title?`<b>${escT(x.title)}</b>`:"")+(x.text?`<span>${escT(x.text)}</span>`:"");a.setAttribute("href",okL(x.link)?x.link:"#shop")}
    else{a.innerHTML=sideDef[k].html;a.setAttribute("href",sideDef[k].href)}});
